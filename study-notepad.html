@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Study Notepad</title>
+  <style>
+    /* =========================================
+       Study Notepad - Eye-Friendly Typography
+       ========================================= */
+    :root {
+      --bg-page: #f3efe6;
+      --bg-paper: #faf8f5;
+      --bg-toolbar: rgba(250, 248, 245, 0.9);
+      --text-main: #2b2a27;
+      --text-muted: #6b675e;
+      --accent: #3b6e8c;
+      --border: #e5dfd3;
+      --highlight: #fff3a8;
+      --callout-bg: #f1f5f7;
+      --code-bg: #efebe2;
+      --font-size: 18px;
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #141413;
+      --bg-paper: #1e1d1b;
+      --bg-toolbar: rgba(30, 29, 27, 0.9);
+      --text-main: #e6e2d8;
+      --text-muted: #9e998e;
+      --accent: #7cb3d4;
+      --border: #302e2a;
+      --highlight: #5c4d14;
+      --callout-bg: #232a2e;
+      --code-bg: #282623;
+    }
+
+    [data-theme="sepia"] {
+      --bg-page: #e8dec8;
+      --bg-paper: #f4ecd8;
+      --bg-toolbar: rgba(244, 236, 216, 0.92);
+      --text-main: #3b2f22;
+      --text-muted: #7a6855;
+      --accent: #8c5a2b;
+      --border: #dccdb4;
+      --highlight: #ffe680;
+      --callout-bg: #ede2cb;
+      --code-bg: #e7dac0;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 4.5rem 1.25rem 3rem;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      font-size: var(--font-size);
+      line-height: 1.75;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* Minimal Top Toolbar */
+    .toolbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.6rem 1.25rem;
+      background: var(--bg-toolbar);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-title {
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-right: 0.5rem;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg-paper);
+      color: var(--text-main);
+      padding: 0.35rem 0.7rem;
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+    }
+
+    .status {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Main Study Sheet */
+    .study-sheet {
+      max-width: 68ch;
+      min-height: 75vh;
+      margin: 0 auto;
+      padding: 3rem 3.25rem;
+      background-color: var(--bg-paper);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+      outline: none;
+    }
+
+    /* Headings */
+    .study-sheet h1,
+    .study-sheet h2,
+    .study-sheet h3 {
+      line-height: 1.3;
+      margin-top: 2rem;
+      margin-bottom: 0.75rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .study-sheet h1 {
+      margin-top: 0;
+      font-size: 1.9em;
+      padding-bottom: 0.5rem;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .study-sheet h2 {
+      font-size: 1.35em;
+      color: var(--accent);
+    }
+
+    .study-sheet h3 {
+      font-size: 1.1em;
+    }
+
+    /* Paragraphs & Lists */
+    .study-sheet p {
+      margin: 0 0 1.15rem 0;
+    }
+
+    .study-sheet ul,
+    .study-sheet ol {
+      margin: 0 0 1.25rem 0;
+      padding-left: 1.5rem;
+    }
+
+    .study-sheet li {
+      margin-bottom: 0.45rem;
+    }
+
+    /* Highlighter for key terms */
+    .study-sheet mark {
+      background-color: var(--highlight);
+      color: inherit;
+      padding: 0.1em 0.3em;
+      border-radius: 4px;
+    }
+
+    /* Key Concept / Definition Box */
+    .study-sheet blockquote {
+      margin: 1.5rem 0;
+      padding: 0.9rem 1.2rem;
+      background-color: var(--callout-bg);
+      border-left: 4px solid var(--accent);
+      border-radius: 0 6px 6px 0;
+      color: var(--text-main);
+    }
+
+    /* Inline Code / Formulas */
+    .study-sheet code {
+      font-family: Consolas, "Cascadia Code", monospace;
+      font-size: 0.9em;
+      background-color: var(--code-bg);
+      padding: 0.15em 0.4em;
+      border-radius: 4px;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 5.5rem 0.5rem 1.5rem;
+        --font-size: 16px;
+      }
+      .study-sheet {
+        padding: 1.75rem 1.25rem;
+      }
+    }
+
+    @media print {
+      .toolbar {
+        display: none;
+      }
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .study-sheet {
+        box-shadow: none;
+        border: none;
+        max-width: 100%;
+        padding: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="toolbar-group">
+      <span class="toolbar-title">Study Notepad</span>
+      <button class="btn" id="openFileBtn" type="button">Open .txt</button>
+      <input type="file" id="fileInput" accept=".txt,.md,text/plain" hidden />
+      <button class="btn" id="saveTxtBtn" type="button">Download .txt</button>
+      <button class="btn" id="highlightBtn" type="button" title="Highlight selected text">Highlight</button>
+    </div>
+    <div class="toolbar-group">
+      <span class="status" id="saveStatus">Saved</span>
+      <button class="btn" id="fontDownBtn" type="button" title="Decrease font size">A-</button>
+      <button class="btn" id="fontUpBtn" type="button" title="Increase font size">A+</button>
+      <button class="btn" id="themeBtn" type="button">Theme: Light</button>
+      <button class="btn" onclick="window.print()" type="button">Print</button>
+    </div>
+  </header>
+
+  <main class="study-sheet" id="editor" contenteditable="true" spellcheck="false">
+    <h1>Study Notes</h1>
+    <p>Click here and paste your text from Notepad, or use <strong>Open .txt</strong> above to load a file from your computer.</p>
+    <blockquote>
+      <strong>Study Tip:</strong> Select any important phrase and click <strong>Highlight</strong> in the top bar to mark key terms.
+    </blockquote>
+    <ul>
+      <li>Use <mark>highlighted text</mark> for definitions and exam keywords.</li>
+      <li>Switch between <strong>Light</strong>, <strong>Sepia</strong>, and <strong>Dark</strong> themes depending on your lighting.</li>
+      <li>Your notes are automatically saved in your browser.</li>
+    </ul>
+  </main>
+
+  <script>
+    const editor = document.getElementById("editor");
+    const saveStatus = document.getElementById("saveStatus");
+    const themeBtn = document.getElementById("themeBtn");
+    const fileInput = document.getElementById("fileInput");
+
+    const STORAGE_KEY = "study_notepad_content";
+    const THEME_KEY = "study_notepad_theme";
+    const FONT_KEY = "study_notepad_font_size";
+
+    const themes = ["light", "sepia", "dark"];
+    let currentTheme = localStorage.getItem(THEME_KEY) || "light";
+    let fontSize = parseInt(localStorage.getItem(FONT_KEY) || "18", 10);
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      themeBtn.textContent = "Theme: " + theme.charAt(0).toUpperCase() + theme.slice(1);
+      localStorage.setItem(THEME_KEY, theme);
+    }
+
+    function applyFontSize(size) {
+      fontSize = Math.min(28, Math.max(14, size));
+      document.documentElement.style.setProperty("--font-size", fontSize + "px");
+      localStorage.setItem(FONT_KEY, String(fontSize));
+    }
+
+    const savedContent = localStorage.getItem(STORAGE_KEY);
+    if (savedContent) {
+      editor.innerHTML = savedContent;
+    }
+
+    applyTheme(currentTheme);
+    applyFontSize(fontSize);
+
+    let saveTimer;
+    editor.addEventListener("input", () => {
+      saveStatus.textContent = "Saving...";
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        localStorage.setItem(STORAGE_KEY, editor.innerHTML);
+        saveStatus.textContent = "Saved";
+      }, 300);
+    });
+
+    themeBtn.addEventListener("click", () => {
+      const nextIndex = (themes.indexOf(currentTheme) + 1) % themes.length;
+      currentTheme = themes[nextIndex];
+      applyTheme(currentTheme);
+    });
+
+    document.getElementById("fontUpBtn").addEventListener("click", () => applyFontSize(fontSize + 2));
+    document.getElementById("fontDownBtn").addEventListener("click", () => applyFontSize(fontSize - 2));
+
+    document.getElementById("highlightBtn").addEventListener("click", () => {
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed) return;
+      const range = sel.getRangeAt(0);
+      const mark = document.createElement("mark");
+      try {
+        range.surroundContents(mark);
+        localStorage.setItem(STORAGE_KEY, editor.innerHTML);
+      } catch {
+        // Ignore cross-block selections
+      }
+    });
+
+    document.getElementById("openFileBtn").addEventListener("click", () => fileInput.click());
+
+    fileInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const text = ev.target.result || "";
+        const lines = text.split(/\r?\n/);
+        editor.innerHTML = "";
+        const title = document.createElement("h1");
+        title.textContent = file.name.replace(/\.[^/.]+$/, "");
+        editor.appendChild(title);
+        lines.forEach((line) => {
+          const p = document.createElement("p");
+          p.textContent = line || "\u00A0";
+          editor.appendChild(p);
+        });
+        localStorage.setItem(STORAGE_KEY, editor.innerHTML);
+        saveStatus.textContent = "Loaded " + file.name;
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById("saveTxtBtn").addEventListener("click", () => {
+      const blob = new Blob([editor.innerText], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "study-notes.txt";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>

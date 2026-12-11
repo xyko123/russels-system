@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="midnight">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Study Notepad — Turso</title>
+<style>
+  :root, [data-theme="midnight"] {
+    --bg-page:#0b1220; --bg-paper:#111a2b; --bg-bar:rgba(11,18,32,.88);
+    --text:#e2e8f0; --muted:#8a9bb4; --accent:#38bdf8; --accent-2:#818cf8;
+    --border:#223049; --mark:rgba(250,204,21,.28); --callout:#0f2236;
+    --code-bg:#080d17; --code-text:#d6e2f5; --shadow:0 12px 40px rgba(0,0,0,.45);
+    --danger:#f87171; --font-size:18px;
+  }
+  [data-theme="carbon"] {
+    --bg-page:#0a0a0b; --bg-paper:#141415; --bg-bar:rgba(10,10,11,.9);
+    --text:#ececec; --muted:#8f8f94; --accent:#f59e0b; --accent-2:#ef4444;
+    --border:#272729; --mark:rgba(245,158,11,.3); --callout:#1b1710;
+    --code-bg:#09090a; --code-text:#e8e6df; --shadow:0 12px 40px rgba(0,0,0,.6);
+    --danger:#f87171;
+  }
+  [data-theme="steel"] {
+    --bg-page:#dfe5ec; --bg-paper:#f7f9fb; --bg-bar:rgba(223,229,236,.9);
+    --text:#1b2430; --muted:#5d6b7e; --accent:#1d4ed8; --accent-2:#0f766e;
+    --border:#c9d2de; --mark:#fde68a; --callout:#e8eef9;
+    --code-bg:#e9eef4; --code-text:#1b2430; --shadow:0 10px 30px rgba(27,36,48,.12);
+    --danger:#dc2626;
+  }
+  * { box-sizing:border-box; }
+  html { scroll-padding-top:5rem; }
+  body {
+    margin:0; padding:4.25rem 0 0;
+    background:var(--bg-page); color:var(--text);
+    font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;
+    font-size:var(--font-size); line-height:1.75; -webkit-font-smoothing:antialiased;
+    transition:background .2s, color .2s;
+  }
+  ::selection { background:var(--accent); color:#fff; }
+
+  /* Toolbar */
+  .toolbar {
+    position:fixed; inset:0 0 auto 0; z-index:30;
+    display:flex; align-items:center; justify-content:space-between; gap:.75rem; flex-wrap:wrap;
+    padding:.6rem 1.25rem; background:var(--bg-bar);
+    backdrop-filter:blur(10px); border-bottom:1px solid var(--border); font-size:14px;
+  }
+  .group { display:flex; align-items:center; gap:.4rem; flex-wrap:wrap; }
+  .brand { font-weight:700; letter-spacing:.06em; text-transform:uppercase; font-size:13px; color:var(--accent); margin-right:.35rem; }
+  .db-pill {
+    font-size:11px; padding:.15rem .5rem; border-radius:999px;
+    border:1px solid var(--border); background:var(--callout); color:var(--muted);
+    margin-right:.35rem;
+  }
+  .btn {
+    appearance:none; border:1px solid var(--border); background:var(--bg-paper); color:var(--text);
+    padding:.35rem .7rem; border-radius:6px; font:inherit; font-size:13px; cursor:pointer;
+    transition:border-color .15s, color .15s, transform .05s;
+  }
+  .btn:hover { border-color:var(--accent); color:var(--accent); }
+  .btn:active { transform:translateY(1px); }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#06121c; font-weight:600; }
+  .btn.primary:hover { color:#06121c; filter:brightness(1.1); }
+  .sep { width:1px; height:20px; background:var(--border); margin:0 .2rem; }
+  .status { font-size:12px; color:var(--muted); min-width:4.5rem; text-align:right; }
+
+  /* Layout with Sidebar */
+  .workspace {
+    display:flex; min-height:calc(100vh - 4.25rem);
+  }
+  .sidebar {
+    width:270px; flex-shrink:0;
+    background:var(--bg-paper); border-right:1px solid var(--border);
+    padding:1rem .85rem; display:flex; flex-direction:column; gap:.75rem;
+    position:sticky; top:3.6rem; height:calc(100vh - 3.6rem); overflow-y:auto;
+    transition:margin-left .2s ease;
+  }
+  .sidebar.collapsed { margin-left:-270px; }
+  .sidebar-head { display:flex; gap:.4rem; }
+  .search-input {
+    width:100%; padding:.45rem .65rem; border-radius:6px;
+    border:1px solid var(--border); background:var(--bg-page); color:var(--text);
+    font:inherit; font-size:13px; outline:none;
+  }
+  .search-input:focus { border-color:var(--accent); }
+  .notes-list { display:flex; flex-direction:column; gap:.35rem; }
+  .note-item {
+    display:flex; align-items:center; justify-content:space-between; gap:.5rem;
+    padding:.55rem .65rem; border-radius:8px; border:1px solid transparent;
+    cursor:pointer; transition:background .15s, border-color .15s;
+  }
+  .note-item:hover { background:var(--callout); }
+  .note-item.active { background:var(--callout); border-color:var(--accent); }
+  .note-meta { min-width:0; flex:1; }
+  .note-title {
+    font-size:13.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .note-date { font-size:11px; color:var(--muted); }
+  .note-del {
+    appearance:none; border:none; background:transparent; color:var(--muted);
+    cursor:pointer; font-size:14px; padding:.15rem .35rem; border-radius:4px; opacity:0;
+  }
+  .note-item:hover .note-del, .note-item.active .note-del { opacity:1; }
+  .note-del:hover { color:var(--danger); background:rgba(248,113,113,.12); }
+
+  /* Main Sheet Area */
+  .main-pane {
+    flex:1; padding:1.75rem 1.25rem 3rem; min-width:0;
+  }
+  .sheet {
+    max-width:80ch; min-height:78vh; margin:0 auto; padding:3rem 3.25rem;
+    background:var(--bg-paper); border:1px solid var(--border); border-top:3px solid var(--accent);
+    border-radius:10px; box-shadow:var(--shadow); outline:none;
+  }
+  .sheet h1,.sheet h2,.sheet h3 { line-height:1.3; margin:2rem 0 .75rem; font-weight:700; letter-spacing:-.01em; }
+  .sheet h1 { margin-top:0; font-size:1.95em; padding-bottom:.5rem; border-bottom:1px solid var(--border); }
+  .sheet h2 { font-size:1.4em; color:var(--accent); padding-left:.7rem; border-left:4px solid var(--accent); }
+  .sheet h3 { font-size:1.12em; color:var(--accent-2); }
+  .sheet p { margin:0 0 1.1rem; }
+  .sheet ul,.sheet ol { margin:0 0 1.25rem; padding-left:1.5rem; }
+  .sheet li { margin-bottom:.4rem; }
+  .sheet li::marker { color:var(--accent); }
+  .sheet mark { background:var(--mark); color:inherit; padding:.08em .3em; border-radius:4px; box-shadow:inset 0 -2px 0 var(--accent); }
+  .sheet blockquote {
+    margin:1.5rem 0; padding:.9rem 1.2rem; background:var(--callout);
+    border:1px solid var(--border); border-left:4px solid var(--accent); border-radius:0 8px 8px 0;
+  }
+  .sheet code {
+    font-family:"JetBrains Mono","Cascadia Code",Consolas,Menlo,monospace; font-size:.88em;
+    background:var(--code-bg); color:var(--code-text); padding:.15em .4em; border-radius:4px; border:1px solid var(--border);
+  }
+  .sheet pre {
+    position:relative; margin:1.5rem 0; padding:2.2rem 1.2rem 1.1rem; background:var(--code-bg);
+    border:1px solid var(--border); border-radius:8px; overflow-x:auto;
+    white-space:pre; tab-size:2; line-height:1.55; font-size:.85em;
+  }
+  .sheet pre::before {
+    content:"CODE"; position:absolute; top:0; left:0; right:0; padding:.3rem 1rem;
+    font:600 11px/1.6 "Segoe UI",sans-serif; letter-spacing:.14em; color:var(--muted);
+    background:linear-gradient(90deg,var(--callout),transparent); border-bottom:1px solid var(--border);
+    border-radius:8px 8px 0 0; pointer-events:none; user-select:none;
+  }
+  .sheet pre code { background:none; border:none; padding:0; font-size:inherit; color:var(--code-text); }
+
+  .copy-float {
+    position:absolute; z-index:15; display:none; padding:.2rem .6rem; font-size:11px;
+  }
+
+  @media (max-width:860px) {
+    .sidebar { position:fixed; left:0; z-index:25; box-shadow:var(--shadow); }
+  }
+  @media (max-width:640px) {
+    body { padding:6.5rem 0 0; --font-size:16px; }
+    .main-pane { padding:1rem .5rem 1.5rem; }
+    .sheet { padding:1.75rem 1.1rem; }
+  }
+  @media print {
+    .toolbar,.sidebar,.copy-float { display:none !important; }
+    body { background:#fff; padding:0; color:#111; }
+    .main-pane { padding:0; }
+    .sheet { box-shadow:none; border:none; max-width:100%; padding:0; background:#fff; color:#111; }
+    .sheet pre { background:#f4f4f4; color:#111; }
+  }
+</style>
+</head>
+<body>
+<header class="toolbar">
+  <div class="group">
+    <button class="btn" id="toggleSidebarBtn" type="button" title="Toggle notes list">☰ Notes</button>
+    <span class="brand">Study Notepad</span>
+    <span class="db-pill" id="dbPill">Connecting…</span>
+    <button class="btn" id="openBtn" type="button">Open .txt</button>
+    <input type="file" id="fileInput" accept=".txt,.md,text/plain" hidden />
+    <button class="btn" id="saveBtn" type="button">Download .txt</button>
+    <span class="sep"></span>
+    <button class="btn" data-fmt="h2" type="button" title="Heading">H2</button>
+    <button class="btn" data-fmt="h3" type="button" title="Sub-heading">H3</button>
+    <button class="btn" data-fmt="blockquote" type="button" title="Key concept box">Note</button>
+    <button class="btn" id="markBtn" type="button" title="Highlight selection (Ctrl+H)">Highlight</button>
+    <button class="btn primary" id="codeBtn" type="button" title="Insert code block (Ctrl+Shift+K)">&lt;/&gt; Code</button>
+  </div>
+  <div class="group">
+    <span class="status" id="status">Saved</span>
+    <button class="btn" id="downBtn" type="button" title="Smaller text">A−</button>
+    <button class="btn" id="upBtn" type="button" title="Larger text">A+</button>
+    <button class="btn" id="themeBtn" type="button">Midnight</button>
+    <button class="btn" onclick="window.print()" type="button">Print</button>
+  </div>
+</header>
+
+<button class="btn copy-float" id="copyFloat" type="button">Copy</button>
+
+<div class="workspace">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head">
+      <button class="btn primary" id="newNoteBtn" type="button" style="width:100%;">+ New Note</button>
+    </div>
+    <input class="search-input" id="searchInput" type="search" placeholder="Search notes..." />
+    <div class="notes-list" id="notesList"></div>
+  </aside>
+
+  <main class="main-pane">
+    <div class="sheet" id="editor" contenteditable="true" spellcheck="false"></div>
+  </main>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const editor = $("editor"), statusEl = $("status"), themeBtn = $("themeBtn"), copyBtn = $("copyFloat");
+  const notesListEl = $("notesList"), searchInput = $("searchInput"), sidebar = $("sidebar"), dbPill = $("dbPill");
+
+  const K = { theme:"study_notepad_theme_v2", font:"study_notepad_font_v2", activeId:"study_notepad_active_id" };
+  const themes = ["midnight","carbon","steel"];
+  const names = { midnight:"Midnight", carbon:"Carbon", steel:"Steel" };
+
+  const store = {
+    get(k){ try { return localStorage.getItem(k); } catch { return null; } },
+    set(k,v){ try { localStorage.setItem(k,v); } catch {} }
+  };
+
+  let theme = store.get(K.theme); if (!themes.includes(theme)) theme = "midnight";
+  let fontSize = parseInt(store.get(K.font) || "18", 10);
+  let notes = [];
+  let activeNoteId = store.get(K.activeId) || null;
+
+  function applyTheme(t){
+    theme = t;
+    document.documentElement.setAttribute("data-theme", t);
+    themeBtn.textContent = names[t];
+    store.set(K.theme, t);
+  }
+  function applyFont(s){
+    fontSize = Math.min(28, Math.max(14, s));
+    document.documentElement.style.setProperty("--font-size", fontSize + "px");
+    store.set(K.font, String(fontSize));
+  }
+  applyTheme(theme); applyFont(fontSize);
+
+  $("toggleSidebarBtn").onclick = () => sidebar.classList.toggle("collapsed");
+  themeBtn.onclick = () => applyTheme(themes[(themes.indexOf(theme)+1) % themes.length]);
+  $("upBtn").onclick = () => applyFont(fontSize + 2);
+  $("downBtn").onclick = () => applyFont(fontSize - 2);
+
+  function extractTitle() {
+    const h1 = editor.querySelector("h1");
+    const raw = (h1 ? h1.textContent : editor.innerText.split("\n")[0] || "").trim();
+    return raw.slice(0, 80) || "Untitled Note";
+  }
+
+  function formatTime(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    return isNaN(d) ? "" : d.toLocaleString([], { month:"short", day:"numeric", hour:"2-digit", minute:"2-digit" });
+  }
+
+  function renderNotesList() {
+    notesListEl.innerHTML = "";
+    if (notes.length === 0) {
+      const empty = document.createElement("div");
+      empty.style.cssText = "font-size:12px;color:var(--muted);padding:.5rem;";
+      empty.textContent = "No notes found.";
+      notesListEl.appendChild(empty);
+      return;
+    }
+    notes.forEach(note => {
+      const item = document.createElement("div");
+      item.className = "note-item" + (note.id === activeNoteId ? " active" : "");
+      item.onclick = () => selectNote(note.id);
+
+      const meta = document.createElement("div");
+      meta.className = "note-meta";
+      const t = document.createElement("div");
+      t.className = "note-title";
+      t.textContent = note.title || "Untitled Note";
+      const dt = document.createElement("div");
+      dt.className = "note-date";
+      dt.textContent = formatTime(note.updated_at);
+      meta.append(t, dt);
+
+      const del = document.createElement("button");
+      del.className = "note-del";
+      del.type = "button";
+      del.title = "Delete note";
+      del.textContent = "×";
+      del.onclick = async (e) => {
+        e.stopPropagation();
+        if (notes.length <= 1) return alert("Keep at least one note.");
+        await deleteNote(note.id);
+      };
+
+      item.append(meta, del);
+      notesListEl.appendChild(item);
+    });
+  }
+
+  function selectNote(id) {
+    const note = notes.find(n => n.id === id) || notes[0];
+    if (!note) return;
+    activeNoteId = note.id;
+    store.set(K.activeId, activeNoteId);
+    editor.innerHTML = note.content || "<h1>Untitled Note</h1><p><br></p>";
+    renderNotesList();
+    statusEl.textContent = "Saved";
+  }
+
+  async function loadHealth() {
+    try {
+      const res = await fetch("/api/health");
+      const data = await res.json();
+      dbPill.textContent = data.mode === "turso" ? "Turso Cloud" : "Local SQLite";
+    } catch {
+      dbPill.textContent = "Offline";
+    }
+  }
+
+  async function loadNotes(query = "") {
+    const url = query ? `/api/notes?q=${encodeURIComponent(query)}` : "/api/notes";
+    const res = await fetch(url);
+    const data = await res.json();
+    notes = data.notes || [];
+    if (notes.length > 0) {
+      const target = notes.find(n => n.id === activeNoteId) || notes[0];
+      selectNote(target.id);
+    } else {
+      renderNotesList();
+    }
+  }
+
+  async function createNote(title = "New Study Note", content = null) {
+    const res = await fetch("/api/notes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title, content })
+    });
+    const data = await res.json();
+    if (data.note) {
+      notes.unshift(data.note);
+      selectNote(data.note.id);
+      editor.focus();
+    }
+  }
+
+  async function deleteNote(id) {
+    await fetch(`/api/notes/${encodeURIComponent(id)}`, { method: "DELETE" });
+    notes = notes.filter(n => n.id !== id);
+    if (activeNoteId === id && notes.length > 0) {
+      selectNote(notes[0].id);
+    } else {
+      renderNotesList();
+    }
+  }
+
+  let timer;
+  function save(now){
+    if (!activeNoteId) return;
+    statusEl.textContent = "Saving…";
+    clearTimeout(timer);
+    const run = async () => {
+      const title = extractTitle();
+      const content = editor.innerHTML;
+      try {
+        const res = await fetch(`/api/notes/${encodeURIComponent(activeNoteId)}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title, content })
+        });
+        const data = await res.json();
+        if (data.note) {
+          const idx = notes.findIndex(n => n.id === activeNoteId);
+          if (idx !== -1) {
+            notes[idx] = { ...notes[idx], title: data.note.title, content: data.note.content, updated_at: data.note.updated_at };
+            renderNotesList();
+          }
+          statusEl.textContent = "Saved";
+        }
+      } catch {
+        statusEl.textContent = "Error";
+      }
+    };
+    now ? run() : (timer = setTimeout(run, 400));
+  }
+  editor.addEventListener("input", () => save());
+
+  $("newNoteBtn").onclick = () => createNote("New Study Note");
+
+  let searchTimer;
+  searchInput.addEventListener("input", (e) => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => loadNotes(e.target.value.trim()), 250);
+  });
+
+  const inEditor = (sel) => sel && sel.rangeCount && editor.contains(sel.anchorNode);
+  const inPre = (sel) => {
+    let n = sel && sel.anchorNode; if (n && n.nodeType === 3) n = n.parentElement;
+    return n && n.closest && n.closest("pre") && editor.contains(n);
+  };
+
+  // Keep selection when clicking toolbar buttons
+  document.querySelectorAll(".toolbar .btn").forEach(b => b.addEventListener("mousedown", e => e.preventDefault()));
+
+  document.querySelectorAll("[data-fmt]").forEach(b => b.addEventListener("click", () => {
+    if (!inEditor(getSelection())) return;
+    const tag = b.dataset.fmt;
+    const cur = document.queryCommandValue("formatBlock").toLowerCase();
+    document.execCommand("formatBlock", false, cur === tag ? "p" : tag);
+    save();
+  }));
+
+  function toggleMark(){
+    const sel = getSelection();
+    if (!inEditor(sel) || sel.isCollapsed) return;
+    const range = sel.getRangeAt(0);
+    const mark = document.createElement("mark");
+    try { range.surroundContents(mark); save(true); } catch { /* selection crosses blocks */ }
+  }
+  $("markBtn").onclick = toggleMark;
+
+  function insertCode(){
+    const sel = getSelection();
+    const text = (sel && !sel.isCollapsed && inEditor(sel)) ? sel.toString() : "// paste your code here";
+    const pre = document.createElement("pre"), code = document.createElement("code");
+    code.textContent = text; pre.appendChild(code);
+    const after = document.createElement("p"); after.innerHTML = "<br>";
+    if (inEditor(sel)) {
+      const r = sel.getRangeAt(0); r.deleteContents();
+      let block = r.startContainer; if (block.nodeType === 3) block = block.parentElement;
+      while (block && block.parentElement !== editor) block = block.parentElement;
+      if (block) block.after(pre, after); else editor.append(pre, after);
+    } else editor.append(pre, after);
+    const r2 = document.createRange(); r2.selectNodeContents(code);
+    sel.removeAllRanges(); sel.addRange(r2);
+    save(true);
+  }
+  $("codeBtn").onclick = insertCode;
+
+  // Shortcuts + code-friendly keys
+  editor.addEventListener("keydown", (e) => {
+    const sel = getSelection();
+    if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "k") { e.preventDefault(); insertCode(); return; }
+    if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === "h") { e.preventDefault(); toggleMark(); return; }
+    if (inPre(sel)) {
+      if (e.key === "Tab") { e.preventDefault(); document.execCommand("insertText", false, "  "); }
+      else if (e.key === "Enter") {
+        e.preventDefault();
+        if (e.ctrlKey) { const pre = (sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentElement : sel.anchorNode).closest("pre");
+          let nxt = pre.nextElementSibling;
+          if (!nxt) { nxt = document.createElement("p"); nxt.innerHTML = "<br>"; pre.after(nxt); }
+          const r = document.createRange(); r.selectNodeContents(nxt); r.collapse(true); sel.removeAllRanges(); sel.addRange(r);
+        } else document.execCommand("insertText", false, "\n");
+      }
+    }
+  });
+
+  // Paste as clean text (keeps code formatting, no messy styles)
+  const esc = (s) => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  editor.addEventListener("paste", (e) => {
+    e.preventDefault();
+    const text = (e.clipboardData || window.clipboardData).getData("text/plain").replace(/\r\n?/g, "\n");
+    if (inPre(getSelection())) document.execCommand("insertText", false, text);
+    else {
+      const html = text.split("\n").map(l => "<p>" + (esc(l) || "<br>") + "</p>").join("");
+      document.execCommand("insertHTML", false, html);
+    }
+  });
+
+  // Floating copy button for code blocks
+  let activePre = null;
+  editor.addEventListener("mouseover", (e) => {
+    const pre = e.target.closest && e.target.closest("pre");
+    if (!pre) return;
+    activePre = pre;
+    const p = pre.getBoundingClientRect();
+    copyBtn.style.display = "block";
+    copyBtn.style.top = (window.scrollY + p.top + 5) + "px";
+    copyBtn.style.left = (window.scrollX + p.right - copyBtn.offsetWidth - 10) + "px";
+  });
+  document.addEventListener("mouseover", (e) => {
+    if (!e.target.closest("pre") && e.target !== copyBtn) copyBtn.style.display = "none";
+  });
+  copyBtn.onclick = async () => {
+    if (!activePre) return;
+    const text = activePre.innerText;
+    try { await navigator.clipboard.writeText(text); }
+    catch {
+      const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta);
+      ta.select(); try { document.execCommand("copy"); } catch {} ta.remove();
+    }
+    copyBtn.textContent = "Copied ✓"; setTimeout(() => copyBtn.textContent = "Copy", 1200);
+  };
+
+  // Open / download .txt (creates a new note in Turso/SQLite when opening a file)
+  $("openBtn").onclick = () => $("fileInput").click();
+  $("fileInput").addEventListener("change", (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (ev) => {
+      const title = file.name.replace(/\.[^/.]+$/, "") || "Imported Note";
+      const bodyHtml = (ev.target.result || "").split(/\r?\n/).map(line => `<p>${esc(line) || "<br>"}</p>`).join("");
+      await createNote(title, `<h1>${esc(title)}</h1>${bodyHtml}`);
+      statusEl.textContent = "Loaded";
+    };
+    reader.readAsText(file); e.target.value = "";
+  });
+  $("saveBtn").onclick = () => {
+    const title = extractTitle().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "study-notes";
+    const url = URL.createObjectURL(new Blob([editor.innerText], { type:"text/plain;charset=utf-8" }));
+    const a = document.createElement("a"); a.href = url; a.download = `${title}.txt`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 500);
+  };
+
+  // Initialize
+  loadHealth();
+  loadNotes();
+</script>
+</body>
+</html>

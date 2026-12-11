@@ -1,0 +1,20 @@
+$pdo->beginTransaction();
+try {
+    $stmtOrder = $pdo->prepare("
+        INSERT INTO orders (order_number, customer_id, quotation_id, order_date, target_completion_date, total_amount, amount_paid, balance, order_status, payment_status, notes, created_by, created_at)
+        VALUES (?, ?, NULL, ?, ?, ?, ?, ?, 'Pending', 'Unpaid', ?, ?, NOW())
+    ");
+    $stmtOrder->execute([$orderNumber, $customerId, $orderDate, $targetDate, $totalAmount, 0.00, $totalAmount, $notes, $_SESSION['user_id']]);
+    $orderId = $pdo->lastInsertId();
+
+    $stmtItem = $pdo->prepare("
+        INSERT INTO order_items (order_id, product_type, item_description, width, height, dimension_unit, quantity, material_specs, unit_price, subtotal)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ");
+    foreach ($validItems as $it) {
+        $stmtItem->execute([$orderId, $it['product_type'], $it['item_description'], $it['width'], $it['height'], $it['dimension_unit'], $it['quantity'], $it['material_specs'], $it['unit_price'], $it['subtotal']]);
+    }
+    $pdo->commit();
+} catch (Exception $e) {
+    $pdo->rollBack();
+}

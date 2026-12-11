@@ -1,0 +1,19 @@
+$pdo->beginTransaction();
+$stmtLock = $pdo->prepare("SELECT material_name, unit, quantity_on_hand FROM materials WHERE id = ? FOR UPDATE");
+$stmtLock->execute([$materialId]);
+$matRow = $stmtLock->fetch();
+
+$available = (float)$matRow['quantity_on_hand'];
+if ($quantityUsed > $available) {
+    throw new Exception("Insufficient stock for {$matRow['material_name']}.");
+}
+
+$newBalance = $available - $quantityUsed;
+$pdo->prepare("UPDATE materials SET quantity_on_hand = ?, updated_at = NOW() WHERE id = ?")
+    ->execute([$newBalance, $materialId]);
+
+$pdo->prepare("
+    INSERT INTO stock_movements (material_id, movement_type, quantity, balance_after, reference_type, reference_id, remarks, created_by, created_at)
+    VALUES (?, 'Stock Out', ?, ?, 'Job Order Consumption', ?, ?, ?, NOW())
+")->execute([$materialId, $quantityUsed, $newBalance, $jobId, $movementRemark, $_SESSION['user_id']]);
+$pdo->commit();

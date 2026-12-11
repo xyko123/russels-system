@@ -1,0 +1,41 @@
+Web-Based Order, Inventory, and Job Management System for Russel’s Glass, Wood and Metals
+	In Fulfillment of the Final Project for IT 12/L (System Integration and Architecture) — UM Digos College | Proponents: Jethro Oliver A. Alvarado, Ralph Caybay, Arljay Diolata | Adviser: Eduard L. Pulvera, MSIS
+
+Company Background & Current Workflow (Chapters 1 & 4)
+	Russel’s Glass, Wood and Metals (established July 9, 2007, in Digos City) handles 20–30 custom glass, aluminum, blinds, and roll-up door job orders per month using five regular staff and on-call helpers. Currently, customer inquiries, site dimensions, handwritten quotations, job schedules, and BIR triplicate receipt balances are tracked manually across separate notebooks and folders.
+
+Key Operational Problems Identified (Chapters 3 & 4)
+	Manual record-keeping scatters critical data across multiple notebooks, making it slow to look up customer balances, verify lost receipts, or track roll-up warranties. Furthermore, uneven upper and lower wall measurements risk cutting errors, customer phone numbers are occasionally missed, and material stock-outs delay fabrication because excess or leftover stock is not tracked.
+
+Project Objectives (Chapter 1.2)
+	This study aims to replace the shop’s manual notebooks with a centralized web-based system hosted over the shop’s local Wi-Fi network. Specifically, the system automates customer and dual-width measurement recording, square-foot pricing, job status tracking, real-time inventory alerts, payment balance computation, and daily/monthly reporting for authorized personnel.
+
+Scope & Operational Boundaries (Chapter 1.4)
+	The system serves the Business Owner (Rusell Bajura) and Secretary/Cashier (Analou Sanoria) via role-based login, while shop workers receive printed Job Order Copies without needing user accounts. In compliance with BIR regulations, the system cross-references Official Receipt (OR#) numbers and prints non-BIR Job Order Copies rather than issuing computerized official receipts.
+
+Methodology — 6-Phase Prototype Model (Chapter 2.2)
+	We adopted the 6-phase Prototype Model so staff could evaluate a working interface early and refine practical shop workflows before final deployment. Following interviews on November 18 and November 20, 2026, on-site walkthrough feedback added OR# cross-referencing, larger-width square-foot pricing, roll-up warranty tracking, and dual Owner/Secretary financial access.
+
+System Architecture & Tech Stack (Chapters 2.3, 5.1 & 6)
+	The system uses a three-layer local web architecture powered by PHP 8, Bootstrap 5, and Vanilla JavaScript running on XAMPP (Apache & MySQL/MariaDB) over the shop’s Wi-Fi network. All database operations use PDO native prepared statements (ATTR_EMULATE_PREPARES => false), InnoDB ACID transactions, salted password hashing, and single-use 60-second QR login tokens.
+
+Core Modules & Custom Fabrication Features (Chapters 5.1 & 5.6)
+	Eight integrated modules connect Customer Inquiries, Quotations, Job Orders, Job Scheduling, Inventory, Purchase Requests, Payments, and Reports inside one workflow. Tailored business rules automatically compute square-foot pricing using the larger of upper and lower widths (MAX(upper_width, lower_width)) and prevent negative inventory via row-level locking (SELECT ... FOR UPDATE).
+
+Process & Database Design — DFD & 11-Table ERD (Chapters 5.2 & 5.3)
+	Our Level 1 Data Flow Diagram maps seven core processes across nine logical data stores implemented by 11 normalized MySQL InnoDB tables. Separating materials from stock_movements creates an immutable audit trail of every supplier delivery, job consumption, and waste adjustment, while job_status_logs records every status transition with user and timestamp.
+
+User Interface & Printable Outputs (Chapters 5.4, 5.5 & Appendix B)
+	Authorized users monitor real-time low-stock alerts, active jobs, daily revenue, and unpaid receivables from a single responsive dashboard on desktop or smartphone browsers. The system also generates fast-printing Job Order Copies, Purchase Request Forms, and five management reports (Daily Sales, Monthly Roll-up, Stock, Job Status, and Customer Balance).
+
+Security & Data Privacy Safeguards (Chapters 5.1, 6.2 & Appendix B)
+	Server-side Role-Based Access Control (RBAC) restricts user management and purchase request approvals strictly to the Business Owner, while blocking shop workers from all system routes. To comply with the Data Privacy Act of 2012 (RA 10173), customer personal records are contained on the local shop LAN, logged in an activity audit trail, and archived rather than deleted.
+
+System Testing & UAT Validation (Chapter 7)
+	The system passed all Unit, Integration, and System/Security test cases—verifying larger-width pricing, concurrent stock-lock integrity, 60-second QR token expiration, and HTTP 403 RBAC enforcement. During User Acceptance Testing on November 29, 2026, Secretary/Cashier Analou Sanoria rated usability 10/10, and Business Owner Rusell Bajura formally approved the system for deployment.
+
+Implementation & Parallel Conversion Plan (Chapter 8)
+	Implementation begins with setting up the replacement office PC/server with a UPS, hardening MySQL (root password, least-privilege app user, and restricted phpMyAdmin), and migrating active shop records. The shop will run a two-week parallel conversion (December 9–22, 2026) reconciling daily system reports against BIR ledgers with zero variance before full cutover on December 23, 2026.
+
+Post-Deployment Maintenance Plan (Chapter 9)
+	Long-term reliability is supported through scheduled corrective, adaptive, perfective, and preventive maintenance procedures. Daily automated mysqldump backups export to an external USB drive and synced Google Drive folder, paired with daily BIR sales reconciliation, weekly stock alert checks, and monthly test database restores.

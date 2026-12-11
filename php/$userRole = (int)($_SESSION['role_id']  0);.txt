@@ -1,0 +1,4 @@
+$userRole = (int)($_SESSION['role_id']  0);
+php if ($userRole === ROLE_OWNER  $userRole === ROLE_SALES) 
+    !-- Sales & Orders menus --
+php endif; 

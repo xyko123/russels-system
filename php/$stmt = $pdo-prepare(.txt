@@ -1,0 +1,15 @@
+$stmt = $pdo->prepare("
+    SELECT u.*, r.role_name 
+    FROM users u
+    JOIN roles r ON u.role_id = r.id
+    WHERE u.username = ? OR u.email = ?
+    LIMIT 1
+");
+$stmt->execute([$usernameVal, $usernameVal]);
+$user = $stmt->fetch();
+
+if ($user && password_verify($password, $user['password'])) {
+    session_regenerate_id(true);
+    $_SESSION['user_id'] = (int)$user['id'];
+    $_SESSION['role_id'] = (int)$user['role_id'];
+}

@@ -1,0 +1,89 @@
+# RUSSEL'S FABRICATION — SYSTEM STUDY GUIDE & DEFENSE PREPARATION
+System: Order, Inventory & Jobs Management System (Russel's Glass, Wood and Metals)
+Location: Roxas Ext., Digos City
+
+====================================================================
+PART 1: SYSTEM ARCHITECTURE & NAVIGATION OVERVIEW
+====================================================================
+
+1. MAIN NAVIGATION
+   - Dashboard (`dashboard.html`): Operation Dashboard showing monthly orders, active job orders, low-stock materials count, receivables balance, monthly revenue trend, and job status distribution.
+
+2. SALES & ORDERS
+   - Customers (`customers`): Client directory management (`homeowner`, `contractor`, `business`).
+   - Inquiries: Customer inquiries and initial requests.
+   - Quotations (`quotations` & `quotation_items`): Cost estimates (`Draft`, `Sent`, `Approved`, `Rejected`) with width, height, material, and discount calculations.
+   - Orders & Check (`orders` & `order_materials`): Direct or quotation-converted orders (`ORD-2026-XXX`) with automatic material shortage checks (`required_quantity` vs `available_quantity`).
+   - Payments & OR (`payments`): Tracks `Downpayment`, `Partial`, and `Full` payments via `Cash`, `Bank Transfer`, `Check`, `GCash`, or `Other`.
+
+3. WORKSHOP & JOBS
+   - Job Orders (`job_orders` & `job_materials`): Shop floor traveler tracking (`JOB-2026-XXX`), `Installation` vs `Delivery` type, assigned staff (`assigned_staff_id`), and material consumption.
+   - Schedule / Calendar: Delivery and installation scheduling (`fabrication_date` and `scheduled_date`).
+
+4. INVENTORY & SUPPLIES
+   - Materials Inventory (`inventory_items`): Real-time catalog across 4 categories (`glass_sheet`, `lumber`, `metal`, `hardware_finishing`) tracking `quantity_on_hand`, `reorder_level`, `unit_cost`, and warehouse `location`.
+   - Stock-In Delivery: Recording incoming supplier shipments to add stock.
+   - Suppliers (`suppliers`): Supplier directory (e.g., Davao Glass Supply, Cebu Lumber Traders, Steelworks Metal Co.).
+   - Stock Movements (`stock_movements` / `movements.php`): Complete historical audit log (`stock_in`, `stock_out`, `adjustment`, `return`).
+
+====================================================================
+PART 2: END-TO-END SYSTEM USAGE SCRIPT
+====================================================================
+
+STEP 1: LOGIN & DASHBOARD MONITORING
+1. Open `http://localhost:8080/russels-system/index.html` (if opened via `file://`, `auth.js` automatically redirects to `localhost:8080`).
+2. Enter Username and Password (roles: `owner`, `sales`, `staff`) and click "Login" (submits asynchronously via JSON POST to `api/auth/login.php`).
+3. Once redirected to `dashboard.html`, check the Operation Dashboard:
+   - Top bar displays `#userBadge` (`full_name • role`) and low-stock alerts.
+   - Summary cards (`stats-grid`) show monthly orders, active job orders, low-stock items (`quantity_on_hand <= reorder_level`), and uncollected receivables.
+
+STEP 2: QUOTATIONS & CUSTOMER ORDERS (`quotations` -> `orders`)
+1. Create a Quotation (`QTN-2026-XXX`) or register a Direct Order (`ORD-2026-XXX`).
+2. Add line items (`quotation_items`): select `product_id` / `product_type` (`Glass`, `Wood`, `Metal`, `Service`), enter `width`, `height`, `quantity`, `material`, and `unit_price`.
+3. Check material requirements (`order_materials`): the system compares `required_quantity` against `inventory_items.quantity_on_hand` to flag any `shortage_quantity`.
+4. Record customer payments (`payments`) as `Downpayment`, `Partial`, or `Full`.
+
+STEP 3: DISPATCHING & TRACKING JOB ORDERS (`job_orders` & `job_materials`)
+1. Dispatch a confirmed order into `job_orders` (`JOB-2026-XXX`), setting `job_type` (`Installation` or `Delivery`), `fabrication_date`, `scheduled_date`, and `assigned_staff_id`.
+2. Progress the job through status stages:
+   `Pending` -> `In Fabrication` -> `Finishing` -> `Ready` -> `Installed/Delivered` -> `Completed`
+3. Log actual materials consumed in `job_materials` (`quantity_used` and `unit_cost`), which deducts from `inventory_items.quantity_on_hand` and logs a `stock_out` entry in `stock_movements`.
+
+STEP 4: MANAGING INVENTORY & STOCK MOVEMENTS (`movements.php`)
+1. Check `inventory_items` to monitor `quantity_on_hand` against `reorder_level` and warehouse `location` (Warehouse A, B, C, Hardware Rack).
+2. Record incoming deliveries as `stock_in` movements linked to `supplier_id`.
+3. Audit `stock_movements` (`movements.php`): every `stock_in`, `stock_out`, `adjustment`, or `return` is permanently recorded with `inventory_item_id`, `quantity`, `unit_cost`, `reference_type`, `reference_id`, and `note`.
+
+====================================================================
+PART 3: DEFENSE Q&A PREPARATION (PANEL QUESTIONS)
+====================================================================
+
+Q1: What technologies did you use for the frontend, backend, and database?
+A:  - Frontend (UI/UX): Custom semantic HTML5 (`index.html`, `dashboard.html`), custom CSS3 (`css/style.css` using CSS Variables, CSS Grid, Flexbox, and BEM naming), and modular Vanilla JavaScript (`js/auth.js`)—built with zero heavy third-party frameworks for fast performance.
+    - Architecture Pattern: Decoupled Frontend + RESTful JSON API. Static HTML pages communicate asynchronously with PHP API endpoints (`api/auth/login.php`, `api/auth/session.php`, etc.) via JavaScript `fetch()` using JSON payloads (`Content-Type: application/json`).
+    - Backend: Modular PHP running on Apache (XAMPP), sharing a centralized database connection (`db.php`).
+    - Database: MySQL/MariaDB (`russels_db` using `InnoDB` engine and `utf8mb4_unicode_ci` collation) accessed via PHP Data Objects (`PDO`).
+
+Q2: How did you design the UI/UX (`css/style.css`), and why did you choose this layout?
+A:  - Design System & CSS Variables: Built around a custom workshop palette (`--green: #245c43`, `--green-dark: #193f30`, `--amber: #d49b4c`, `--red: #b95045`) defined in `:root` for visual consistency and contrast.
+    - Responsive Multi-Device Layout: Uses CSS Grid (`repeat(auto-fit, minmax(190px, 1fr))`) and media queries at `920px` (tablet) and `680px` (mobile—converting the sticky sidebar into a horizontal scrollable nav bar) so staff can use it on desktop or mobile phones in the workshop.
+    - Accessibility & UX: Uses semantic HTML5 (`<main>`, `<section>`), `aria-live="polite"` for live feedback (`#loginMessage`), `:focus-visible` outlines for keyboard navigation, and `@media (prefers-reduced-motion: reduce)` to respect user motion settings.
+
+Q3: Explain your database schema (`russels_db`). How many tables do you have and how do they connect?
+A:  We designed 13 normalized `InnoDB` tables connected by strict primary and foreign keys:
+    1. Core Entities: `users` (roles: `owner`, `sales`, `staff`), `customers` (`homeowner`, `contractor`, `business`), `suppliers`, `products`, and `inventory_items`.
+    2. Sales & Quoting Flow: `quotations` -> `quotation_items` -> `orders` -> `order_materials` (calculates material shortages before production) -> `payments`.
+    3. Workshop & Inventory Flow: `orders` -> `job_orders` -> `job_materials` -> `stock_movements` (tracks `stock_in`, `stock_out`, `adjustment`, `return` with `reference_type` and `reference_id`).
+    - Referential Integrity Rules: We used `ON DELETE RESTRICT` on critical parent records (like `customers` with existing orders or `inventory_items` in use) so historical records cannot be accidentally wiped, while using `ON DELETE CASCADE` on child line items (`quotation_items`, `job_materials`, `payments`).
+
+Q4: How do you prevent negative inventory counts if two users deduct stock at the same time?
+A:  We enforce inventory integrity at TWO layers:
+    1. Application Layer (PHP PDO Transactions): Multi-step stock deductions run inside `$pdo->beginTransaction()` and `$pdo->commit()` so both `inventory_items` and `stock_movements` update atomically.
+    2. Database Engine Layer (MySQL Triggers): We created two database triggers—`trg_check_negative_stock_before_insert` and `trg_check_negative_stock_before_update`—on `inventory_items`. If any query attempts to set `quantity_on_hand < 0`, MySQL immediately blocks it and throws `SQLSTATE '45000'` ("Inventory quantity cannot be negative").
+
+Q5: How does your database connection (`db.php`) and authentication (`auth.js`) work?
+A:  - `db.php`: Connects to `russels_db` (`utf8mb4`) with `PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION` and `PDO::ATTR_EMULATE_PREPARES => false` (native prepared statements against SQL injection). If the DB is unreachable, it returns an HTTP `500` JSON error (`JSON_THROW_ON_ERROR`).
+    - `auth.js`: Guards internal pages (`app-body`) by calling `api/auth/session.php` with `credentials: 'same-origin'`, renders `#userBadge` (`full_name • role`), prevents `file://` execution by redirecting to `http://localhost:8080/russels-system/index.html`, and uses `.textContent` instead of `.innerHTML` to prevent DOM XSS.
+
+Q6: Why separate `inventory_items` from `stock_movements` (`movements.php`)?
+A:  `inventory_items` stores the current real-time balance (`quantity_on_hand`) and `reorder_level`, whereas `stock_movements` serves as an immutable audit ledger recording every `stock_in`, `stock_out`, `adjustment`, and `return` along with `unit_cost`, `supplier_id`, and `reference_type`/`reference_id`.

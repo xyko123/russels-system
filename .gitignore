@@ -2,3 +2,6 @@
 deploy/*.zip
 study-notepad-app/node_modules/
 screenshots/
+
+.vercel
+.env*

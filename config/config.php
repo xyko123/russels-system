@@ -5,9 +5,16 @@
  * Roxas Extension, Digos City, Davao del Sur
  */
 
+if (defined('RUSSELS_CONFIG_LOADED')) {
+    return;
+}
+define('RUSSELS_CONFIG_LOADED', true);
+
 // Start session if not started
 if (session_status() === PHP_SESSION_NONE) {
-    // Standard session settings
+    if (getenv('VERCEL') && is_dir('/tmp') && is_writable('/tmp')) {
+        session_save_path('/tmp');
+    }
     ini_set('session.cookie_httponly', 1);
     ini_set('session.use_only_cookies', 1);
     session_start();
@@ -46,12 +53,16 @@ define('DB_PORT', (int)(getenv('DB_PORT') ?: ($_envVars['DB_PORT'] ?? 3306)));
 define('DB_CHARSET', 'utf8mb4');
 
 // Dynamic Base URL Detection
-$protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' || (isset($_SERVER['SERVER_PORT']) && $_SERVER['SERVER_PORT'] == 443)) ? "https://" : "http://";
-$host = $_SERVER['HTTP_HOST'] ?? 'localhost';
-$docRoot = str_replace('\\', '/', realpath($_SERVER['DOCUMENT_ROOT'] ?? ''));
-$appDir = str_replace('\\', '/', realpath(__DIR__ . '/..'));
-$urlPath = str_replace($docRoot, '', $appDir);
-$baseUrl = rtrim($protocol . $host . $urlPath, '/');
+if (getenv('VERCEL')) {
+    $baseUrl = '';
+} else {
+    $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' || (isset($_SERVER['SERVER_PORT']) && $_SERVER['SERVER_PORT'] == 443)) ? "https://" : "http://";
+    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    $docRoot = str_replace('\\', '/', realpath($_SERVER['DOCUMENT_ROOT'] ?? ''));
+    $appDir = str_replace('\\', '/', realpath(__DIR__ . '/..'));
+    $urlPath = str_replace($docRoot, '', $appDir);
+    $baseUrl = rtrim($protocol . $host . $urlPath, '/');
+}
 
 define('BASE_URL', $baseUrl);
 define('ROOT_PATH', realpath(__DIR__ . '/..'));

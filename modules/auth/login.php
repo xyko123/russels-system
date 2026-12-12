@@ -148,6 +148,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             border: 1px solid rgba(255, 255, 255, 0.06);
         }
 
+        @media (max-width: 480px) {
+            body {
+                padding: 14px;
+            }
+            .top-theme-btn {
+                top: 14px;
+                right: 14px;
+            }
+            .login-card {
+                padding: 28px 20px 24px;
+                border-radius: 12px;
+            }
+            .form-input {
+                font-size: 16px !important;
+            }
+        }
+
         /* Brand logo/title */
         .brand-title {
             font-size: 1.18rem;

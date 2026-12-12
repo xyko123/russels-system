@@ -424,17 +424,71 @@ body.dark-mode .btn-close {
 }
 
 /* Mobile Responsiveness */
-@media (max-width: 768px) {
+#sidebarBackdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    z-index: 1040;
+}
+
+#sidebarBackdrop.show {
+    display: block;
+}
+
+@media (max-width: 991.98px) {
     #sidebar {
         margin-left: calc(-1 * var(--sidebar-width));
         position: fixed;
-        height: 100%;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        height: 100vh;
+        z-index: 1050;
+        overflow-y: auto;
     }
     #sidebar.toggled {
         margin-left: 0;
+        box-shadow: 4px 0 24px rgba(0, 0, 0, 0.35);
+    }
+    .top-navbar {
+        position: sticky;
+        top: 0;
+        z-index: 1020;
     }
     .main-content {
-        padding: 1rem;
+        padding: 0.95rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .main-content {
+        padding: 0.75rem;
+    }
+    .card-header {
+        padding: 0.75rem 1rem;
+    }
+    .card-body {
+        padding: 0.9rem;
+    }
+    .form-control,
+    .form-select {
+        font-size: 16px; /* Prevents iOS/Android auto-zoom on tap */
+    }
+    .dataTables_wrapper .dataTables_length,
+    .dataTables_wrapper .dataTables_filter {
+        text-align: left !important;
+        margin-bottom: 0.5rem;
+    }
+    .dataTables_wrapper .dataTables_filter input {
+        width: 100% !important;
+        margin-left: 0 !important;
+        margin-top: 0.25rem;
+    }
+    .dataTables_wrapper .dataTables_paginate .pagination {
+        justify-content: center !important;
+        flex-wrap: wrap;
+        gap: 2px;
     }
 }
 

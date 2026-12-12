@@ -4,14 +4,36 @@
  */
 
 document.addEventListener('DOMContentLoaded', function () {
-    // 1. Sidebar Toggle Button
+    // 1. Sidebar Toggle Button + Mobile Backdrop
     const sidebarToggle = document.getElementById('sidebarToggle');
     const sidebar = document.getElementById('sidebar');
 
     if (sidebarToggle && sidebar) {
+        let backdrop = document.getElementById('sidebarBackdrop');
+        if (!backdrop) {
+            backdrop = document.createElement('div');
+            backdrop.id = 'sidebarBackdrop';
+            document.body.appendChild(backdrop);
+        }
+
+        const closeMobileSidebar = () => {
+            sidebar.classList.remove('toggled');
+            backdrop.classList.remove('show');
+        };
+
         sidebarToggle.addEventListener('click', function (e) {
             e.preventDefault();
-            sidebar.classList.toggle('toggled');
+            const isOpen = sidebar.classList.toggle('toggled');
+            if (window.innerWidth < 992) {
+                backdrop.classList.toggle('show', isOpen);
+            }
+        });
+
+        backdrop.addEventListener('click', closeMobileSidebar);
+        window.addEventListener('resize', function () {
+            if (window.innerWidth >= 992) {
+                backdrop.classList.remove('show');
+            }
         });
     }
 

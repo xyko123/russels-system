@@ -387,7 +387,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?= csrfField() ?>
 
         <div class="form-group">
-            <label for="username" class="form-label">Username or email</label>
+            <label for="username" class="form-label">Username</label>
             <input type="text" 
                    class="form-input" 
                    id="username" 

@@ -10,16 +10,6 @@ if (defined('RUSSELS_CONFIG_LOADED')) {
 }
 define('RUSSELS_CONFIG_LOADED', true);
 
-// Start session if not started
-if (session_status() === PHP_SESSION_NONE) {
-    if (getenv('VERCEL') && is_dir('/tmp') && is_writable('/tmp')) {
-        session_save_path('/tmp');
-    }
-    ini_set('session.cookie_httponly', 1);
-    ini_set('session.use_only_cookies', 1);
-    session_start();
-}
-
 // Timezone
 date_default_timezone_set('Asia/Manila');
 
@@ -45,12 +35,25 @@ if (is_file($_envFile) && is_readable($_envFile)) {
 }
 
 // Database Configuration (Uses OS/Vercel env vars, then .env, otherwise default XAMPP settings)
-define('DB_HOST', getenv('DB_HOST') ?: ($_envVars['DB_HOST'] ?? 'localhost'));
-define('DB_USER', getenv('DB_USER') ?: ($_envVars['DB_USER'] ?? 'root'));
-define('DB_PASS', getenv('DB_PASS') !== false ? getenv('DB_PASS') : ($_envVars['DB_PASS'] ?? ''));
-define('DB_NAME', getenv('DB_NAME') ?: ($_envVars['DB_NAME'] ?? 'russels_db'));
-define('DB_PORT', (int)(getenv('DB_PORT') ?: ($_envVars['DB_PORT'] ?? 3306)));
-define('DB_CHARSET', 'utf8mb4');
+defined('DB_HOST') || define('DB_HOST', getenv('DB_HOST') ?: ($_envVars['DB_HOST'] ?? 'localhost'));
+defined('DB_USER') || define('DB_USER', getenv('DB_USER') ?: ($_envVars['DB_USER'] ?? 'root'));
+defined('DB_PASS') || define('DB_PASS', getenv('DB_PASS') !== false ? getenv('DB_PASS') : ($_envVars['DB_PASS'] ?? ''));
+defined('DB_NAME') || define('DB_NAME', getenv('DB_NAME') ?: ($_envVars['DB_NAME'] ?? 'russels_db'));
+defined('DB_PORT') || define('DB_PORT', (int)(getenv('DB_PORT') ?: ($_envVars['DB_PORT'] ?? 3306)));
+defined('DB_CHARSET') || define('DB_CHARSET', 'utf8mb4');
+
+// Start session (use DB-backed sessions on Vercel serverless so CSRF & logins persist across instances)
+if (session_status() === PHP_SESSION_NONE) {
+    ini_set('session.cookie_httponly', '1');
+    ini_set('session.use_only_cookies', '1');
+    ini_set('session.cookie_samesite', 'Lax');
+    if (getenv('VERCEL')) {
+        ini_set('session.cookie_secure', '1');
+        require_once __DIR__ . '/session_handler.php';
+        session_set_save_handler(new DbSessionHandler(), true);
+    }
+    session_start();
+}
 
 // Dynamic Base URL Detection (supports XAMPP, shared hosting, reverse proxies, and Vercel)
 if (getenv('VERCEL')) {

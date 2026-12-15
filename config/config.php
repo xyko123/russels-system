@@ -52,15 +52,21 @@ define('DB_NAME', getenv('DB_NAME') ?: ($_envVars['DB_NAME'] ?? 'russels_db'));
 define('DB_PORT', (int)(getenv('DB_PORT') ?: ($_envVars['DB_PORT'] ?? 3306)));
 define('DB_CHARSET', 'utf8mb4');
 
-// Dynamic Base URL Detection
+// Dynamic Base URL Detection (supports XAMPP, shared hosting, reverse proxies, and Vercel)
 if (getenv('VERCEL')) {
     $baseUrl = '';
 } else {
-    $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' || (isset($_SERVER['SERVER_PORT']) && $_SERVER['SERVER_PORT'] == 443)) ? "https://" : "http://";
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443)
+        || (strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+        || (strtolower($_SERVER['HTTP_X_FORWARDED_SSL'] ?? '') === 'on');
+    $protocol = $isHttps ? 'https://' : 'http://';
     $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
-    $docRoot = str_replace('\\', '/', realpath($_SERVER['DOCUMENT_ROOT'] ?? ''));
-    $appDir = str_replace('\\', '/', realpath(__DIR__ . '/..'));
-    $urlPath = str_replace($docRoot, '', $appDir);
+    $docRoot = rtrim(str_replace('\\', '/', realpath($_SERVER['DOCUMENT_ROOT'] ?? '') ?: ''), '/');
+    $appDir = rtrim(str_replace('\\', '/', realpath(__DIR__ . '/..') ?: ''), '/');
+    $urlPath = ($docRoot !== '' && str_starts_with($appDir, $docRoot))
+        ? substr($appDir, strlen($docRoot))
+        : '';
     $baseUrl = rtrim($protocol . $host . $urlPath, '/');
 }
 

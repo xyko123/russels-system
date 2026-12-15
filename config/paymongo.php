@@ -49,11 +49,16 @@ function getEnvVar(string $key, string $default = ''): string {
 }
 
 function paymongoConfig(): array {
+    $defaultAppUrl = defined('BASE_URL') && BASE_URL !== ''
+        ? BASE_URL
+        : (((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https') ? 'https://' : 'http://')
+          . ($_SERVER['HTTP_HOST'] ?? 'localhost');
+
     return [
         'secret_key'     => getEnvVar('PAYMONGO_SECRET_KEY'),
         'public_key'     => getEnvVar('PAYMONGO_PUBLIC_KEY'),
         'webhook_secret' => getEnvVar('PAYMONGO_WEBHOOK_SECRET'),
-        'app_public_url' => rtrim(getEnvVar('APP_PUBLIC_URL', defined('BASE_URL') ? BASE_URL : 'http://127.0.0.1:8085'), '/'),
+        'app_public_url' => rtrim(getEnvVar('APP_PUBLIC_URL', $defaultAppUrl), '/'),
     ];
 }
 

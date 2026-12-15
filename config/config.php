@@ -24,13 +24,13 @@ if (session_status() === PHP_SESSION_NONE) {
 date_default_timezone_set('Asia/Manila');
 
 // Business & System Information
-define('APP_NAME', "Russel's Glass, Wood & Metals");
-define('APP_SHORT_NAME', "Russel's Fabrication");
-define('APP_TAGLINE', "Order, Inventory & Job Management System");
-define('SHOP_ADDRESS', "Roxas Extension, Digos City, Davao del Sur, Philippines");
-define('SHOP_CONTACT', "0917-111-2222 / (082) 553-1234");
-define('SHOP_EMAIL', "info@russelsfabrication.com");
-define('CURRENCY_SYMBOL', '₱');
+defined('APP_NAME') || define('APP_NAME', "Russel's Glass, Wood & Metals");
+defined('APP_SHORT_NAME') || define('APP_SHORT_NAME', "Russel's Fabrication");
+defined('APP_TAGLINE') || define('APP_TAGLINE', "Order, Inventory & Job Management System");
+defined('SHOP_ADDRESS') || define('SHOP_ADDRESS', "Roxas Extension, Digos City, Davao del Sur, Philippines");
+defined('SHOP_CONTACT') || define('SHOP_CONTACT', "0917-111-2222 / (082) 553-1234");
+defined('SHOP_EMAIL') || define('SHOP_EMAIL', "info@russelsfabrication.com");
+defined('CURRENCY_SYMBOL') || define('CURRENCY_SYMBOL', '₱');
 
 // Optional .env loader for hosting (InfinityFree / cloud) without breaking XAMPP defaults
 $_envFile = __DIR__ . '/../.env';

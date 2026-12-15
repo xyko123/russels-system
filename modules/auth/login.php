@@ -410,10 +410,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             Sign in
         </button>
     </form>
-
-    <div class="footer-note">
-        Initial account credentials are listed in README.md. Change them immediately.
-    </div>
 </div>
 
 <script>

@@ -46,7 +46,10 @@ defined('DB_CHARSET') || define('DB_CHARSET', 'utf8mb4');
 if (session_status() === PHP_SESSION_NONE) {
     ini_set('session.cookie_httponly', '1');
     ini_set('session.use_only_cookies', '1');
+    ini_set('session.cookie_path', '/');
     ini_set('session.cookie_samesite', 'Lax');
+    ini_set('session.gc_maxlifetime', '86400');
+    ini_set('session.cookie_lifetime', '86400');
     if (getenv('VERCEL')) {
         ini_set('session.cookie_secure', '1');
         require_once __DIR__ . '/session_handler.php';

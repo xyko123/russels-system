@@ -77,6 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     logActivity($user['id'], 'USER_LOGIN', 'User successfully logged in via web authentication');
 
                     setFlash('success', "Welcome back, " . $user['fullname'] . "!");
+                    session_write_close();
                     header("Location: " . BASE_URL . "/modules/dashboard/index.php");
                     exit;
                 } else {

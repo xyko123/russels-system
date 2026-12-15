@@ -42,11 +42,14 @@ function validateCsrfOrDie(): void {
         $token = $_POST['csrf_token'] ?? '';
         if (!verifyCsrfToken($token)) {
             http_response_code(403);
+            $retryUrl = htmlspecialchars($_SERVER['REQUEST_URI'] ?? (BASE_URL . '/'), ENT_QUOTES, 'UTF-8');
             die('
-            <div style="font-family: Arial, sans-serif; max-width: 500px; margin: 50px auto; padding: 20px; border: 1px solid #f87171; background: #fef2f2; border-radius: 6px;">
-                <h3 style="color: #b91c1c; margin-top: 0;">403 Forbidden - Security Token Mismatch</h3>
-                <p>The form submission token was expired or invalid. Please reload the page and try again.</p>
-                <a href="javascript:history.back()" style="display: inline-block; padding: 8px 16px; background: #dc2626; color: white; text-decoration: none; border-radius: 4px;">Go Back</a>
+            <div style="font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif; max-width: 480px; margin: 60px auto; padding: 28px; border: 1px solid #cbd5e1; background: #ffffff; border-radius: 12px; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08); text-align: center;">
+                <h3 style="color: #1e3a8a; margin: 0 0 10px 0; font-size: 1.25rem;">Session Expired — Please Refresh</h3>
+                <p style="color: #475569; line-height: 1.55; margin: 0 0 22px 0; font-size: 0.95rem;">
+                    For your security, this form timed out or your session was refreshed in another tab. Please reload the page and try again.
+                </p>
+                <a href="' . $retryUrl . '" style="display: inline-block; padding: 10px 20px; background: #2563eb; color: #ffffff; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 0.92rem;">Refresh &amp; Try Again</a>
             </div>
             ');
         }

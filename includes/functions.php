@@ -13,7 +13,7 @@ require_once __DIR__ . '/../config/security.php';
  */
 function formatCurrency(float|int|string|null $amount): string {
     $val = (float)($amount ?? 0);
-    return CURRENCY_SYMBOL . ' ' . number_format($val, 2);
+    return APP_CURRENCY_SYMBOL . ' ' . number_format($val, 2);
 }
 
 /**

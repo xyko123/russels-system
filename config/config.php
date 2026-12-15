@@ -30,7 +30,7 @@ defined('APP_TAGLINE') || define('APP_TAGLINE', "Order, Inventory & Job Manageme
 defined('SHOP_ADDRESS') || define('SHOP_ADDRESS', "Roxas Extension, Digos City, Davao del Sur, Philippines");
 defined('SHOP_CONTACT') || define('SHOP_CONTACT', "0917-111-2222 / (082) 553-1234");
 defined('SHOP_EMAIL') || define('SHOP_EMAIL', "info@russelsfabrication.com");
-defined('CURRENCY_SYMBOL') || define('CURRENCY_SYMBOL', '₱');
+defined('APP_CURRENCY_SYMBOL') || define('APP_CURRENCY_SYMBOL', '₱');
 
 // Optional .env loader for hosting (InfinityFree / cloud) without breaking XAMPP defaults
 $_envFile = __DIR__ . '/../.env';

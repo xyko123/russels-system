@@ -151,3 +151,5 @@ To demonstrate the full workflow from customer inquiry to completed fabrication 
 - **Password Protection:** Encrypted with bcrypt via `password_hash()` and verified with `password_verify()` with automatic rehashing on login.
 - **XSS Sanitization:** All user inputs stripped of tags and output escaped using `htmlspecialchars(..., ENT_QUOTES, 'UTF-8')`.
 - **Database Integrity:** Foreign key cascades, transactional rollbacks (`beginTransaction()` / `commit()` / `rollBack()`), and non-negative stock guards.
+#   r u s s e l s - s y s t e m  
+ 

@@ -27,6 +27,12 @@ function getDBConnection(): PDO {
 
         // Enable TLS automatically when connecting to a remote cloud MySQL host (e.g. TiDB Cloud / Aiven)
         if (!in_array(DB_HOST, ['localhost', '127.0.0.1', '::1'], true)) {
+            foreach (['/etc/ssl/certs/ca-certificates.crt', '/etc/pki/tls/certs/ca-bundle.crt', '/etc/ssl/cert.pem'] as $caFile) {
+                if (is_file($caFile)) {
+                    $options[PDO::MYSQL_ATTR_SSL_CA] = $caFile;
+                    break;
+                }
+            }
             $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
         }
 

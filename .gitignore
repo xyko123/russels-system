@@ -5,3 +5,4 @@ screenshots/
 
 .vercel
 .env*
+.orca

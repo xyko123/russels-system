@@ -17,9 +17,21 @@ $user = currentUser();
             <i class="fa-solid fa-bars"></i>
         </button>
         
-        <div class="d-none d-md-block">
+        <div class="d-none d-md-flex align-items-center gap-2">
             <span class="fw-semibold text-secondary small">
                 <i class="fa-solid fa-location-dot text-danger me-1"></i> Roxas Ext., Digos City
+            </span>
+            <?php
+                $roleIdNav = (int)($user['role_id'] ?? 0);
+                $roleBadgeClass = match ($roleIdNav) {
+                    ROLE_OWNER     => 'bg-primary',
+                    ROLE_SECRETARY => 'bg-info text-dark',
+                    ROLE_CASHIER   => 'bg-success',
+                    default        => 'bg-warning text-dark',
+                };
+            ?>
+            <span class="badge <?= $roleBadgeClass ?> rounded-pill px-2 py-1" style="font-size: 0.72rem;">
+                <i class="fa-solid fa-user-shield me-1"></i><?= e($user['role_name'] ?? 'Staff') ?>
             </span>
         </div>
     </div>

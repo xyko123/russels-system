@@ -129,29 +129,52 @@ body {
 /* Card Modern Polish */
 .card {
     border: 1px solid #e2e8f0;
-    border-radius: 0.65rem;
-    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
-    transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+    border-radius: 0.75rem;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.03);
+    transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.2s ease;
 }
 
 .card-header {
     background-color: #ffffff;
     border-bottom: 1px solid #f1f5f9;
     font-weight: 600;
-    padding: 1rem 1.25rem;
+    padding: 0.95rem 1.25rem;
+    border-top-left-radius: 0.75rem !important;
+    border-top-right-radius: 0.75rem !important;
     transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
 }
 
 /* Stat Cards (Dashboard) */
 .stat-card {
-    border-radius: 0.65rem;
-    border: none;
+    border-radius: 0.75rem;
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    font-variant-numeric: tabular-nums;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .stat-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+    transform: translateY(-3px);
+    box-shadow: 0 12px 20px -4px rgba(15, 23, 42, 0.1);
+}
+
+.btn {
+    border-radius: 0.5rem;
+    font-weight: 500;
+    transition: all 0.18s ease;
+}
+
+.badge {
+    font-weight: 600;
+    letter-spacing: 0.01em;
+}
+
+/* Subtle custom scrollbar for sidebar */
+#sidebar .overflow-y-auto::-webkit-scrollbar {
+    width: 5px;
+}
+#sidebar .overflow-y-auto::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.25);
+    border-radius: 999px;
 }
 
 /* DataTables and Tables */
@@ -203,8 +226,17 @@ body.dark-mode .card-header {
 }
 
 body.dark-mode .table {
+    --bs-table-bg: transparent;
+    --bs-table-color: #cbd5e1;
+    --bs-table-hover-bg: rgba(59, 130, 246, 0.08);
+    --bs-table-hover-color: #ffffff;
     color: #cbd5e1;
     border-color: #1e3152;
+}
+
+body.dark-mode .table > :not(caption) > * > * {
+    background-color: transparent;
+    color: #cbd5e1;
 }
 
 body.dark-mode .table th,

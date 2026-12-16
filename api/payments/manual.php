@@ -11,12 +11,14 @@ require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../includes/functions.php';
 require_once __DIR__ . '/../../config/paymongo.php';
 
+applyStrictCorsHeaders();
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     jsonResponse(['ok' => false, 'error' => 'Method not allowed. Use POST.'], 405);
 }
 
-if (empty($_SESSION['user_id']) || !in_array((int)($_SESSION['role_id'] ?? 0), [ROLE_OWNER, ROLE_SALES], true)) {
-    jsonResponse(['ok' => false, 'error' => 'Unauthorized. Owner or Sales/Cashier role required.'], 403);
+if (empty($_SESSION['user_id']) || !in_array((int)($_SESSION['role_id'] ?? 0), [ROLE_OWNER, ROLE_CASHIER], true)) {
+    jsonResponse(['ok' => false, 'error' => 'Unauthorized. Owner or Cashier role required.'], 403);
 }
 
 $rawInput = file_get_contents('php://input');

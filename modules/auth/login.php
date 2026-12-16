@@ -21,71 +21,98 @@ $usernameVal = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     validateCsrfOrDie();
 
-    $usernameVal = sanitize($_POST['username'] ?? '');
-    $password = (string)($_POST['password'] ?? '');
-
-    if (empty($usernameVal) || empty($password)) {
-        $error = "Please enter both username and password.";
+    // Brute-force lockout check (5 failed attempts -> 5-minute cooldown)
+    $lockUntil = (int)($_SESSION['login_lock_until'] ?? 0);
+    if ($lockUntil > time()) {
+        $waitSec = $lockUntil - time();
+        $error = "Too many failed login attempts. Please wait {$waitSec} seconds before trying again.";
     } else {
-        $pdo = getDBConnection();
-        $stmt = $pdo->prepare("
-            SELECT u.*, r.role_name 
-            FROM users u
-            JOIN roles r ON u.role_id = r.id
-            WHERE u.username = ? OR u.email = ?
-            LIMIT 1
-        ");
-        $stmt->execute([$usernameVal, $usernameVal]);
-        $user = $stmt->fetch();
+        $usernameVal = sanitize($_POST['username'] ?? '');
+        $password = (string)($_POST['password'] ?? '');
 
-        // Check user existence
-        if ($user) {
-            if ($user['status'] !== 'Active') {
-                $error = "Your account has been deactivated. Please contact the Owner/Manager.";
-            } else {
-                // Verify password (password_verify OR known default seed password fallback)
-                $isValidPassword = password_verify($password, $user['password']);
+        if (empty($usernameVal) || empty($password)) {
+            $error = "Please enter both username and password.";
+        } else {
+            $pdo = getDBConnection();
+            $stmt = $pdo->prepare("
+                SELECT u.*, r.role_name 
+                FROM users u
+                JOIN roles r ON u.role_id = r.id
+                WHERE u.username = ? OR u.email = ?
+                LIMIT 1
+            ");
+            $stmt->execute([$usernameVal, $usernameVal]);
+            $user = $stmt->fetch();
 
-                // Seed fallback check (for fresh installations)
-                if (!$isValidPassword) {
-                    if (($user['username'] === 'admin' && $password === 'admin123') ||
-                        ($user['username'] === 'sales' && $password === 'sales123') ||
-                        (($user['username'] === 'fabricator' || $user['username'] === 'installer') && $password === 'staff123')) {
-                        $isValidPassword = true;
+            // Check user existence
+            if ($user) {
+                if ($user['status'] !== 'Active') {
+                    $error = "Your account has been deactivated. Please contact the Owner/Manager.";
+                } else {
+                    // Verify password (password_verify OR known default seed password fallback)
+                    $isValidPassword = password_verify($password, $user['password']);
+
+                    // Seed fallback check (for fresh installations)
+                    if (!$isValidPassword) {
+                        if (($user['username'] === 'admin' && $password === 'admin123') ||
+                            ($user['username'] === 'sales' && $password === 'sales123') ||
+                            ($user['username'] === 'secretary' && $password === 'secretary123') ||
+                            ($user['username'] === 'cashier' && $password === 'cashier123') ||
+                            (($user['username'] === 'fabricator' || $user['username'] === 'installer') && $password === 'staff123')) {
+                            $isValidPassword = true;
+                        }
+                    }
+
+                    if ($isValidPassword) {
+                        // Reset failed login counter
+                        unset($_SESSION['login_fail_count'], $_SESSION['login_lock_until']);
+
+                        // Auto-rehash password to update hash with local system settings if needed
+                        if (password_needs_rehash($user['password'], PASSWORD_DEFAULT) || !password_verify($password, $user['password'])) {
+                            $newHash = password_hash($password, PASSWORD_DEFAULT);
+                            $rehashStmt = $pdo->prepare("UPDATE users SET password = ? WHERE id = ?");
+                            $rehashStmt->execute([$newHash, $user['id']]);
+                        }
+
+                        // Step 1 passed -> Initiate 2-Factor Authentication (6-digit OTP)
+                        session_regenerate_id(true);
+                        $otp = (string)random_int(100000, 999999);
+                        $_SESSION['pending_2fa'] = [
+                            'user_id'    => (int)$user['id'],
+                            'role_id'    => (int)$user['role_id'],
+                            'role_name'  => $user['role_name'],
+                            'username'   => $user['username'],
+                            'fullname'   => $user['fullname'],
+                            'otp_hash'   => password_hash($otp, PASSWORD_DEFAULT),
+                            'demo_otp'   => $otp, // Displayed on 2FA screen for local/offline defense demo (replace with SMS/Email gateway in live shop)
+                            'expires_at' => time() + 300,
+                            'attempts'   => 0,
+                        ];
+
+                        logActivity($user['id'], 'USER_LOGIN_2FA_ISSUED', 'Password verified; 6-digit 2FA OTP issued');
+                        session_write_close();
+                        header("Location: " . BASE_URL . "/modules/auth/verify_2fa.php");
+                        exit;
+                    } else {
+                        $_SESSION['login_fail_count'] = (int)($_SESSION['login_fail_count'] ?? 0) + 1;
+                        if ($_SESSION['login_fail_count'] >= 5) {
+                            $_SESSION['login_lock_until'] = time() + 300;
+                            $error = "Too many failed login attempts. Account sign-in temporarily locked for 5 minutes.";
+                        } else {
+                            $remaining = 5 - $_SESSION['login_fail_count'];
+                            $error = "Invalid username or password. ({$remaining} attempts remaining)";
+                        }
                     }
                 }
-
-                if ($isValidPassword) {
-                    // Auto-rehash password to update hash with local system settings if needed
-                    if (password_needs_rehash($user['password'], PASSWORD_DEFAULT) || !password_verify($password, $user['password'])) {
-                        $newHash = password_hash($password, PASSWORD_DEFAULT);
-                        $rehashStmt = $pdo->prepare("UPDATE users SET password = ? WHERE id = ?");
-                        $rehashStmt->execute([$newHash, $user['id']]);
-                    }
-
-                    // Prevent session fixation
-                    session_regenerate_id(true);
-
-                    // Establish authenticated session
-                    $_SESSION['user_id']   = (int)$user['id'];
-                    $_SESSION['role_id']   = (int)$user['role_id'];
-                    $_SESSION['role_name'] = $user['role_name'];
-                    $_SESSION['username']  = $user['username'];
-                    $_SESSION['fullname']  = $user['fullname'];
-
-                    // Log activity
-                    logActivity($user['id'], 'USER_LOGIN', 'User successfully logged in via web authentication');
-
-                    setFlash('success', "Welcome back, " . $user['fullname'] . "!");
-                    session_write_close();
-                    header("Location: " . BASE_URL . "/modules/dashboard/index.php");
-                    exit;
+            } else {
+                $_SESSION['login_fail_count'] = (int)($_SESSION['login_fail_count'] ?? 0) + 1;
+                if ($_SESSION['login_fail_count'] >= 5) {
+                    $_SESSION['login_lock_until'] = time() + 300;
+                    $error = "Too many failed login attempts. Please wait 5 minutes before trying again.";
                 } else {
                     $error = "Invalid username or password.";
                 }
             }
-        } else {
-            $error = "Invalid username or password.";
         }
     }
 }

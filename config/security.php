@@ -125,3 +125,82 @@ function getFlashes(): array {
     unset($_SESSION['flash_messages']);
     return $flashes;
 }
+
+/**
+ * Bind authenticated session to client User-Agent & timestamp (Session Hijacking Protection)
+ */
+function initSessionFingerprint(): void {
+    $_SESSION['ua_hash'] = hash('sha256', $_SERVER['HTTP_USER_AGENT'] ?? 'unknown');
+    $_SESSION['last_activity'] = time();
+    $_SESSION['last_regenerated'] = time();
+}
+
+/**
+ * Validate session fingerprint & idle timeout on every protected request
+ */
+function validateSessionIntegrity(): bool {
+    if (!isLoggedIn()) {
+        return false;
+    }
+
+    $currentUaHash = hash('sha256', $_SERVER['HTTP_USER_AGENT'] ?? 'unknown');
+    if (!empty($_SESSION['ua_hash']) && !hash_equals($_SESSION['ua_hash'], $currentUaHash)) {
+        // Possible session hijacking attempt (User-Agent mismatch)
+        $hijackedUserId = (int)($_SESSION['user_id'] ?? 0);
+        session_unset();
+        session_destroy();
+        session_start();
+        if (function_exists('logActivity') && $hijackedUserId > 0) {
+            logActivity($hijackedUserId, 'SESSION_HIJACK_BLOCKED', 'Blocked session due to User-Agent fingerprint mismatch');
+        }
+        setFlash('danger', 'Security Alert: Session terminated due to suspicious device/browser change. Please sign in again.');
+        return false;
+    }
+
+    // 30-minute inactivity timeout
+    $idleTimeout = 1800;
+    if (!empty($_SESSION['last_activity']) && (time() - (int)$_SESSION['last_activity']) > $idleTimeout) {
+        session_unset();
+        session_destroy();
+        session_start();
+        setFlash('warning', 'Your session expired after 30 minutes of inactivity. Please sign in again.');
+        return false;
+    }
+
+    $_SESSION['last_activity'] = time();
+
+    // Rotate session ID every 15 minutes to prevent session fixation/hijacking
+    if (empty($_SESSION['last_regenerated']) || (time() - (int)$_SESSION['last_regenerated']) > 900) {
+        session_regenerate_id(true);
+        $_SESSION['last_regenerated'] = time();
+    }
+
+    return true;
+}
+
+/**
+ * Enforce Strict Same-Origin CORS Policy for API Endpoints
+ */
+function applyStrictCorsHeaders(): void {
+    $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+    $host = $_SERVER['HTTP_HOST'] ?? '';
+    $allowedOrigins = array_filter([
+        'https://' . $host,
+        'http://' . $host,
+        defined('BASE_URL') && BASE_URL !== '' ? BASE_URL : null,
+        getenv('APP_PUBLIC_URL') ?: null,
+    ]);
+
+    if ($origin !== '' && in_array(rtrim($origin, '/'), array_map(fn($o) => rtrim($o, '/'), $allowedOrigins), true)) {
+        header('Access-Control-Allow-Origin: ' . $origin);
+        header('Vary: Origin');
+        header('Access-Control-Allow-Credentials: true');
+        header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+        header('Access-Control-Allow-Headers: Content-Type, X-CSRF-Token');
+    }
+
+    if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
+        http_response_code(204);
+        exit;
+    }
+}

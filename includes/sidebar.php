@@ -34,9 +34,9 @@ function isActive(string $segment, string $uri): string {
             </li>
         </ul>
 
-        <!-- Sales & Customer Management -->
-        <?php if ($userRole === ROLE_OWNER || $userRole === ROLE_SALES): ?>
-            <div class="sidebar-heading">Sales & Orders</div>
+        <!-- Front Office: Customers, Inquiries, Quotations, Orders (Owner & Secretary) -->
+        <?php if ($userRole === ROLE_OWNER || $userRole === ROLE_SECRETARY): ?>
+            <div class="sidebar-heading">Front Office &amp; Orders</div>
             <ul class="nav flex-column mb-1">
                 <li class="nav-item">
                     <a class="nav-link <?= isActive('/customers/', $currentUri) ?>" href="<?= BASE_URL ?>/modules/customers/index.php">
@@ -55,62 +55,83 @@ function isActive(string $segment, string $uri): string {
                 </li>
                 <li class="nav-item">
                     <a class="nav-link <?= isActive('/orders/', $currentUri) ?>" href="<?= BASE_URL ?>/modules/orders/index.php">
-                        <i class="fa-solid fa-cart-shopping"></i> Orders & Check
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link <?= isActive('/payments/', $currentUri) ?>" href="<?= BASE_URL ?>/modules/payments/index.php">
-                        <i class="fa-solid fa-cash-register"></i> Payments & OR
+                        <i class="fa-solid fa-cart-shopping"></i> Orders &amp; BOM
                     </a>
                 </li>
             </ul>
         <?php endif; ?>
 
-        <!-- Workshop & Fabrication -->
-        <div class="sidebar-heading">Workshop & Jobs</div>
-        <ul class="nav flex-column mb-1">
-            <li class="nav-item">
-                <a class="nav-link <?= isActive('/jobs/', $currentUri) && !isActive('/calendar', $currentUri) ?>" href="<?= BASE_URL ?>/modules/jobs/index.php">
-                    <i class="fa-solid fa-hammer"></i> Job Orders
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link <?= isActive('/jobs/calendar.php', $currentUri) ?>" href="<?= BASE_URL ?>/modules/jobs/calendar.php">
-                    <i class="fa-solid fa-calendar-days"></i> Schedule / Calendar
-                </a>
-            </li>
-        </ul>
-
-        <!-- Materials & Inventory -->
-        <div class="sidebar-heading">Inventory & Supplies</div>
-        <ul class="nav flex-column mb-1">
-            <li class="nav-item">
-                <a class="nav-link <?= isActive('/inventory/', $currentUri) && !isActive('/movements', $currentUri) && !isActive('/stock_in', $currentUri) ?>" href="<?= BASE_URL ?>/modules/inventory/index.php">
-                    <i class="fa-solid fa-boxes-stacked"></i> Materials Inventory
-                </a>
-            </li>
-            <?php if ($userRole === ROLE_OWNER || $userRole === ROLE_SALES): ?>
+        <!-- Billing & Collections (Owner & Cashier Only) -->
+        <?php if ($userRole === ROLE_OWNER || $userRole === ROLE_CASHIER): ?>
+            <div class="sidebar-heading">Cashier &amp; Billing</div>
+            <ul class="nav flex-column mb-1">
+                <?php if ($userRole === ROLE_CASHIER): ?>
+                    <li class="nav-item">
+                        <a class="nav-link <?= isActive('/orders/', $currentUri) ?>" href="<?= BASE_URL ?>/modules/orders/index.php">
+                            <i class="fa-solid fa-file-invoice"></i> Order Balances
+                        </a>
+                    </li>
+                <?php endif; ?>
                 <li class="nav-item">
-                    <a class="nav-link <?= isActive('/inventory/stock_in.php', $currentUri) ?>" href="<?= BASE_URL ?>/modules/inventory/stock_in.php">
-                        <i class="fa-solid fa-truck-ramp-box"></i> Stock-In Delivery
+                    <a class="nav-link <?= isActive('/payments/index.php', $currentUri) ?>" href="<?= BASE_URL ?>/modules/payments/index.php">
+                        <i class="fa-solid fa-cash-register"></i> Payments &amp; OR
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link <?= isActive('/suppliers/', $currentUri) ?>" href="<?= BASE_URL ?>/modules/suppliers/index.php">
-                        <i class="fa-solid fa-truck-field"></i> Suppliers
+                    <a class="nav-link <?= isActive('/payments/split_billing.php', $currentUri) ?>" href="<?= BASE_URL ?>/modules/payments/split_billing.php">
+                        <i class="fa-solid fa-qrcode"></i> Split-Billing POS
                     </a>
                 </li>
-            <?php endif; ?>
-            <li class="nav-item">
-                <a class="nav-link <?= isActive('/inventory/movements.php', $currentUri) ?>" href="<?= BASE_URL ?>/modules/inventory/movements.php">
-                    <i class="fa-solid fa-list-check"></i> Stock Movements
-                </a>
-            </li>
-        </ul>
+            </ul>
+        <?php endif; ?>
 
-        <!-- Reports (Owner and Sales Staff) -->
-        <?php if ($userRole === ROLE_OWNER || $userRole === ROLE_SALES): ?>
-            <div class="sidebar-heading">Reports & Analytics</div>
+        <!-- Workshop & Fabrication (Owner, Secretary & Fabricator) -->
+        <?php if ($userRole !== ROLE_CASHIER): ?>
+            <div class="sidebar-heading">Workshop &amp; Jobs</div>
+            <ul class="nav flex-column mb-1">
+                <li class="nav-item">
+                    <a class="nav-link <?= isActive('/jobs/', $currentUri) && !isActive('/calendar', $currentUri) ?>" href="<?= BASE_URL ?>/modules/jobs/index.php">
+                        <i class="fa-solid fa-hammer"></i> Job Orders
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link <?= isActive('/jobs/calendar.php', $currentUri) ?>" href="<?= BASE_URL ?>/modules/jobs/calendar.php">
+                        <i class="fa-solid fa-calendar-days"></i> Schedule / Calendar
+                    </a>
+                </li>
+            </ul>
+
+            <!-- Materials & Inventory -->
+            <div class="sidebar-heading">Inventory &amp; Supplies</div>
+            <ul class="nav flex-column mb-1">
+                <li class="nav-item">
+                    <a class="nav-link <?= isActive('/inventory/', $currentUri) && !isActive('/movements', $currentUri) && !isActive('/stock_in', $currentUri) ?>" href="<?= BASE_URL ?>/modules/inventory/index.php">
+                        <i class="fa-solid fa-boxes-stacked"></i> Materials Inventory
+                    </a>
+                </li>
+                <?php if ($userRole === ROLE_OWNER || $userRole === ROLE_SECRETARY): ?>
+                    <li class="nav-item">
+                        <a class="nav-link <?= isActive('/inventory/stock_in.php', $currentUri) ?>" href="<?= BASE_URL ?>/modules/inventory/stock_in.php">
+                            <i class="fa-solid fa-truck-ramp-box"></i> Stock-In Delivery
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link <?= isActive('/suppliers/', $currentUri) ?>" href="<?= BASE_URL ?>/modules/suppliers/index.php">
+                            <i class="fa-solid fa-truck-field"></i> Suppliers
+                        </a>
+                    </li>
+                <?php endif; ?>
+                <li class="nav-item">
+                    <a class="nav-link <?= isActive('/inventory/movements.php', $currentUri) ?>" href="<?= BASE_URL ?>/modules/inventory/movements.php">
+                        <i class="fa-solid fa-list-check"></i> Stock Movements
+                    </a>
+                </li>
+            </ul>
+        <?php endif; ?>
+
+        <!-- Reports (Owner: All, Secretary: Operational, Cashier: Financial) -->
+        <?php if ($userRole === ROLE_OWNER || $userRole === ROLE_SECRETARY || $userRole === ROLE_CASHIER): ?>
+            <div class="sidebar-heading">Reports &amp; Analytics</div>
             <ul class="nav flex-column mb-1">
                 <li class="nav-item">
                     <a class="nav-link <?= isActive('/reports/', $currentUri) ?>" href="<?= BASE_URL ?>/modules/reports/index.php">

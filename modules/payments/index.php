@@ -6,7 +6,7 @@
 
 $pageTitle = "Payment Collections";
 require_once __DIR__ . '/../../includes/auth_check.php';
-authorizeRoles([ROLE_OWNER, ROLE_SALES]);
+authorizeRoles([ROLE_OWNER, ROLE_CASHIER]);
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../includes/functions.php';
 

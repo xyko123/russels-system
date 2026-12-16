@@ -42,16 +42,44 @@ defined('DB_NAME') || define('DB_NAME', getenv('DB_NAME') ?: ($_envVars['DB_NAME
 defined('DB_PORT') || define('DB_PORT', (int)(getenv('DB_PORT') ?: ($_envVars['DB_PORT'] ?? 3306)));
 defined('DB_CHARSET') || define('DB_CHARSET', 'utf8mb4');
 
+// HTTPS Detection, Forced HTTPS in Production, and Security Headers (HSTS + Anti-Clickjacking)
+$isHttpsReq = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443)
+    || (strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+    || (strtolower($_SERVER['HTTP_X_FORWARDED_SSL'] ?? '') === 'on');
+
+$reqHost = $_SERVER['HTTP_HOST'] ?? 'localhost';
+$isLocalHost = (bool)preg_match('/^(localhost|127\.0\.0\.1|::1|10\.|192\.168\.|20\.)/i', $reqHost);
+
+if (PHP_SAPI !== 'cli' && !$isLocalHost && !$isHttpsReq && !headers_sent()) {
+    $httpsTarget = 'https://' . $reqHost . ($_SERVER['REQUEST_URI'] ?? '/');
+    header('Location: ' . $httpsTarget, true, 301);
+    exit;
+}
+
+if (PHP_SAPI !== 'cli' && !headers_sent()) {
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: geolocation=(), microphone=(), camera=()');
+    if ($isHttpsReq) {
+        header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+    }
+}
+
 // Start session (use DB-backed sessions on Vercel serverless so CSRF & logins persist across instances)
 if (session_status() === PHP_SESSION_NONE) {
     ini_set('session.cookie_httponly', '1');
     ini_set('session.use_only_cookies', '1');
+    ini_set('session.use_strict_mode', '1');
     ini_set('session.cookie_path', '/');
     ini_set('session.cookie_samesite', 'Lax');
     ini_set('session.gc_maxlifetime', '86400');
     ini_set('session.cookie_lifetime', '86400');
-    if (getenv('VERCEL')) {
+    if ($isHttpsReq || getenv('VERCEL')) {
         ini_set('session.cookie_secure', '1');
+    }
+    if (getenv('VERCEL')) {
         require_once __DIR__ . '/session_handler.php';
         session_set_save_handler(new DbSessionHandler(), true);
     }
@@ -62,24 +90,21 @@ if (session_status() === PHP_SESSION_NONE) {
 if (getenv('VERCEL')) {
     $baseUrl = '';
 } else {
-    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-        || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443)
-        || (strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
-        || (strtolower($_SERVER['HTTP_X_FORWARDED_SSL'] ?? '') === 'on');
-    $protocol = $isHttps ? 'https://' : 'http://';
-    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    $protocol = $isHttpsReq ? 'https://' : 'http://';
     $docRoot = rtrim(str_replace('\\', '/', realpath($_SERVER['DOCUMENT_ROOT'] ?? '') ?: ''), '/');
     $appDir = rtrim(str_replace('\\', '/', realpath(__DIR__ . '/..') ?: ''), '/');
     $urlPath = ($docRoot !== '' && str_starts_with($appDir, $docRoot))
         ? substr($appDir, strlen($docRoot))
         : '';
-    $baseUrl = rtrim($protocol . $host . $urlPath, '/');
+    $baseUrl = rtrim($protocol . $reqHost . $urlPath, '/');
 }
 
 define('BASE_URL', $baseUrl);
 define('ROOT_PATH', realpath(__DIR__ . '/..'));
 
-// User Roles Constants
-define('ROLE_OWNER', 1);       // Owner / Manager
-define('ROLE_SALES', 2);       // Sales / Office Staff
-define('ROLE_FABRICATOR', 3);  // Fabrication / Installation Staff
+// User Roles Constants (Separated Privileges: Owner, Secretary, Cashier, Fabricator)
+define('ROLE_OWNER', 1);       // Owner / Manager (Full Administrative Authority)
+define('ROLE_SECRETARY', 2);   // Secretary (Customers, Inquiries, Quotations, Orders, Jobs, Inventory)
+define('ROLE_SALES', 2);       // Backward-compatible alias for ROLE_SECRETARY
+define('ROLE_FABRICATOR', 3);  // Fabrication / Installation Staff (Shop Floor Jobs & Materials Used)
+define('ROLE_CASHIER', 4);     // Cashier (Payments, Official Receipts, PayMongo POS, Financial Reports)

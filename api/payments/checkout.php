@@ -145,12 +145,22 @@ try {
         ],
     ];
 
-    $response = paymongoApiRequest('POST', 'checkout_sessions', $payload);
-    $checkoutId  = $response['data']['id'] ?? '';
-    $checkoutUrl = $response['data']['attributes']['checkout_url'] ?? '';
+    $isLivePaymongo = !empty($cfg['secret_key']) && !str_contains($cfg['secret_key'], 'your_secret_key');
+    $mode = 'paymongo_api';
 
-    if ($checkoutId === '' || $checkoutUrl === '') {
-        throw new RuntimeException('PayMongo did not return a checkout_url.');
+    if ($isLivePaymongo) {
+        $response = paymongoApiRequest('POST', 'checkout_sessions', $payload);
+        $checkoutId  = $response['data']['id'] ?? '';
+        $checkoutUrl = $response['data']['attributes']['checkout_url'] ?? '';
+
+        if ($checkoutId === '' || $checkoutUrl === '') {
+            throw new RuntimeException('PayMongo did not return a checkout_url.');
+        }
+    } else {
+        // Sandbox Demo Checkout Link when PAYMONGO_SECRET_KEY is not yet configured in host env vars
+        $mode = 'sandbox_demo';
+        $checkoutId  = 'cs_demo_' . bin2hex(random_bytes(8));
+        $checkoutUrl = $cfg['app_public_url'] . "/modules/payments/split_billing.php?order_id={$orderId}&paymongo=success&demo_ref={$checkoutId}";
     }
 
     $stmtInsert = $pdo->prepare("

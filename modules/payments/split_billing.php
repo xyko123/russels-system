@@ -64,7 +64,7 @@ include __DIR__ . '/../../includes/header.php';
     <!-- Left: Order Selector & Walk-In Payment Form -->
     <div class="col-12 col-lg-5">
         <div class="card shadow-sm mb-4">
-            <div class="card-header bg-white fw-bold">
+            <div class="card-header fw-bold">
                 <i class="fa-solid fa-file-invoice-dollar text-primary me-1"></i> Select Order
             </div>
             <div class="card-body">
@@ -100,7 +100,7 @@ include __DIR__ . '/../../includes/header.php';
 
         <!-- Walk-In Payment & OR# Form -->
         <div class="card shadow-sm">
-            <div class="card-header bg-white fw-bold">
+            <div class="card-header fw-bold">
                 <i class="fa-solid fa-cash-register text-success me-1"></i> Record Walk-In Payment &amp; OR#
             </div>
             <div class="card-body">
@@ -155,7 +155,7 @@ include __DIR__ . '/../../includes/header.php';
     <!-- Right: Split Payment History & Daily/Monthly Method Roll-Up -->
     <div class="col-12 col-lg-7">
         <div class="card shadow-sm mb-4">
-            <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+            <div class="card-header fw-bold d-flex justify-content-between align-items-center">
                 <span><i class="fa-solid fa-clock-rotate-left text-info me-1"></i> Order Split-Payment History</span>
                 <button type="button" id="refreshSummaryBtn" class="btn btn-outline-secondary btn-sm">
                     <i class="fa-solid fa-rotate"></i> Refresh
@@ -182,7 +182,7 @@ include __DIR__ . '/../../includes/header.php';
         </div>
 
         <div class="card shadow-sm">
-            <div class="card-header bg-white fw-bold">
+            <div class="card-header fw-bold">
                 <i class="fa-solid fa-chart-pie text-warning me-1"></i> Today's &amp; Monthly Roll-Up by Method
             </div>
             <div class="card-body">

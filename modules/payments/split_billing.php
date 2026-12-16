@@ -12,6 +12,42 @@ require_once __DIR__ . '/../../includes/functions.php';
 
 $pdo = getDBConnection();
 $selectedOrderId = (int)($_GET['order_id'] ?? 0);
+$demoConfirmedMsg = '';
+
+// Handle Sandbox Demo Checkout confirmation when user opens generated demo link
+$demoRef = trim((string)($_GET['demo_ref'] ?? ''));
+if (isset($_GET['paymongo']) && $_GET['paymongo'] === 'success' && str_starts_with($demoRef, 'cs_demo_')) {
+    try {
+        $pdo->beginTransaction();
+        $stmtDemo = $pdo->prepare("SELECT * FROM payments WHERE paymongo_checkout_id = ? AND status = 'pending' FOR UPDATE");
+        $stmtDemo->execute([$demoRef]);
+        $demoPay = $stmtDemo->fetch();
+        if ($demoPay) {
+            $demoOrderId = (int)$demoPay['order_id'];
+            $pdo->prepare("UPDATE payments SET status = 'paid', paid_at = NOW(), remarks = CONCAT(COALESCE(remarks, ''), ' [Sandbox Paid]') WHERE id = ?")
+                ->execute([(int)$demoPay['id']]);
+            $stmtPaidSum = $pdo->prepare("SELECT COALESCE(SUM(amount), 0) FROM payments WHERE order_id = ? AND status = 'paid'");
+            $stmtPaidSum->execute([$demoOrderId]);
+            $newPaid = round((float)$stmtPaidSum->fetchColumn(), 2);
+            $stmtOrdTot = $pdo->prepare("SELECT total_amount FROM orders WHERE id = ?");
+            $stmtOrdTot->execute([$demoOrderId]);
+            $ordTotal = (float)$stmtOrdTot->fetchColumn();
+            $newBal = max(0.0, round($ordTotal - $newPaid, 2));
+            $newStatus = ($newBal <= 0.0) ? 'Paid' : 'Partial';
+            $pdo->prepare("UPDATE orders SET amount_paid = ?, balance = ?, payment_status = ?, updated_at = NOW() WHERE id = ?")
+                ->execute([$newPaid, $newBal, $newStatus, $demoOrderId]);
+            $pdo->commit();
+            $demoConfirmedMsg = "Sandbox payment {$demoPay['payment_number']} (₱" . number_format((float)$demoPay['amount'], 2) . ") confirmed and applied to order balance!";
+            $selectedOrderId = $demoOrderId;
+        } else {
+            $pdo->rollBack();
+        }
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+    }
+}
 
 // Load orders with remaining balance (or selected order)
 $openOrders = $pdo->query("
@@ -48,7 +84,12 @@ include __DIR__ . '/../../includes/header.php';
     </div>
 </div>
 
-<?php if (isset($_GET['paymongo']) && $_GET['paymongo'] === 'success'): ?>
+<?php if ($demoConfirmedMsg !== ''): ?>
+    <div class="alert alert-success alert-dismissible fade show">
+        <i class="fa-solid fa-circle-check me-1"></i> <?= e($demoConfirmedMsg) ?>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+<?php elseif (isset($_GET['paymongo']) && $_GET['paymongo'] === 'success'): ?>
     <div class="alert alert-success alert-dismissible fade show">
         <i class="fa-solid fa-circle-check me-1"></i> Customer completed PayMongo Checkout! Balance updates automatically once the webhook arrives.
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>

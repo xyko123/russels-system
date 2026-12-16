@@ -19,14 +19,14 @@ $endDate = sanitize($_GET['end_date'] ?? '');
 $sql = "
     SELECT p.*, o.order_number, o.total_amount, o.balance as order_balance,
            c.name as customer_name, c.contact_number,
-           u.fullname as receiver_name
+           COALESCE(u.fullname, 'System') as receiver_name
     FROM payments p
     JOIN orders o ON p.order_id = o.id
     JOIN customers c ON o.customer_id = c.id
-    JOIN users u ON p.received_by = u.id
+    LEFT JOIN users u ON p.received_by = u.id
 ";
 
-$where = [];
+$where = ["(p.status IS NULL OR p.status = 'paid')"];
 $params = [];
 
 if (!empty($methodFilter)) {

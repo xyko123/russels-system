@@ -19,7 +19,7 @@ $stmt = $pdo->prepare("
     FROM payments p
     JOIN orders o ON p.order_id = o.id
     JOIN customers c ON o.customer_id = c.id
-    JOIN users u ON p.received_by = u.id
+    LEFT JOIN users u ON p.received_by = u.id
     WHERE p.id = ?
 ");
 $stmt->execute([$paymentId]);
@@ -33,7 +33,7 @@ if (!$payment) {
 $stmtPrior = $pdo->prepare("
     SELECT COALESCE(SUM(amount), 0) 
     FROM payments 
-    WHERE order_id = ? AND id < ?
+    WHERE order_id = ? AND id < ? AND (status IS NULL OR status = 'paid')
 ");
 $stmtPrior->execute([$payment['order_id'], $paymentId]);
 $priorPayments = (float)$stmtPrior->fetchColumn();

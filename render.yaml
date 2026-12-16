@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: russels-workshop-ims
+    runtime: docker
+    plan: free
+    region: singapore
+    envVars:
+      - key: DB_HOST
+        value: gateway01.ap-southeast-1.prod.aws.tidbcloud.com
+      - key: DB_PORT
+        value: "4000"
+      - key: DB_NAME
+        value: russels_db
+      - key: DB_USER
+        value: 2ho5coyCwQdqiz6.root
+      - key: DB_PASS
+        sync: false

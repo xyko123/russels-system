@@ -136,16 +136,28 @@ include __DIR__ . '/../../includes/header.php';
         <small class="text-muted">Separated RBAC permissions for Owner, Secretary, Cashier, and Fabricator accounts</small>
     </div>
     
-    <div class="d-flex flex-wrap gap-2">
+    <div class="d-flex gap-2">
         <a href="<?= BASE_URL ?>/modules/users/create.php" class="btn btn-primary btn-sm shadow-sm">
-            <i class="fa-solid fa-user-plus me-1"></i> Provision New User
+            <i class="fa-solid fa-user-plus me-1"></i> Add User
         </a>
-        <a href="<?= BASE_URL ?>/modules/users/activity_logs.php" class="btn btn-outline-secondary btn-sm shadow-sm">
-            <i class="fa-solid fa-clock-rotate-left me-1"></i> System Activity Logs
-        </a>
-        <button type="button" class="btn btn-outline-danger btn-sm shadow-sm" data-bs-toggle="modal" data-bs-target="#resetSystemDataModal">
-            <i class="fa-solid fa-trash-can me-1"></i> Reset System Data
-        </button>
+        <div class="dropdown">
+            <button class="btn btn-outline-secondary btn-sm dropdown-toggle shadow-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="fa-solid fa-ellipsis-vertical me-1"></i> More
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                <li>
+                    <a class="dropdown-item" href="<?= BASE_URL ?>/modules/users/activity_logs.php">
+                        <i class="fa-solid fa-clock-rotate-left me-2 text-secondary"></i> Activity Logs
+                    </a>
+                </li>
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                    <button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#resetSystemDataModal">
+                        <i class="fa-solid fa-trash-can me-2"></i> Reset System Data
+                    </button>
+                </li>
+            </ul>
+        </div>
     </div>
 </div>
 

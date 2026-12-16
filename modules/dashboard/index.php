@@ -86,31 +86,31 @@ include __DIR__ . '/../../includes/header.php';
         <small class="text-muted">Welcome back, <strong><?= e($_SESSION['fullname']) ?></strong> (<?= e($_SESSION['role_name']) ?>)</small>
     </div>
     
-    <div class="d-flex flex-wrap gap-2">
-        <?php if ($userRole === ROLE_OWNER || $userRole === ROLE_SECRETARY): ?>
+    <div class="d-flex gap-2">
+        <?php if ($userRole === ROLE_OWNER): ?>
+            <a href="<?= BASE_URL ?>/modules/orders/create.php" class="btn btn-primary btn-sm shadow-sm">
+                <i class="fa-solid fa-plus me-1"></i> New Order
+            </a>
+            <a href="<?= BASE_URL ?>/modules/payments/split_billing.php" class="btn btn-outline-success btn-sm shadow-sm">
+                <i class="fa-solid fa-qrcode me-1"></i> Payments POS
+            </a>
+        <?php elseif ($userRole === ROLE_SECRETARY): ?>
             <a href="<?= BASE_URL ?>/modules/quotations/create.php" class="btn btn-primary btn-sm shadow-sm">
                 <i class="fa-solid fa-plus me-1"></i> New Quotation
             </a>
             <a href="<?= BASE_URL ?>/modules/orders/create.php" class="btn btn-outline-primary btn-sm shadow-sm">
                 <i class="fa-solid fa-cart-plus me-1"></i> New Order
             </a>
-        <?php endif; ?>
-        <?php if ($userRole === ROLE_OWNER || $userRole === ROLE_CASHIER): ?>
+        <?php elseif ($userRole === ROLE_CASHIER): ?>
             <a href="<?= BASE_URL ?>/modules/payments/split_billing.php" class="btn btn-success btn-sm shadow-sm">
                 <i class="fa-solid fa-qrcode me-1"></i> Split-Billing POS
             </a>
-            <a href="<?= BASE_URL ?>/modules/payments/index.php" class="btn btn-outline-success btn-sm shadow-sm">
-                <i class="fa-solid fa-cash-register me-1"></i> Payments &amp; OR
+            <a href="<?= BASE_URL ?>/modules/payments/index.php" class="btn btn-outline-secondary btn-sm shadow-sm">
+                <i class="fa-solid fa-receipt me-1"></i> Collections
             </a>
-        <?php endif; ?>
-        <?php if ($userRole !== ROLE_CASHIER): ?>
-            <a href="<?= BASE_URL ?>/modules/jobs/calendar.php" class="btn btn-light btn-sm border shadow-sm">
-                <i class="fa-solid fa-calendar-days me-1"></i> Schedule
-            </a>
-        <?php endif; ?>
-        <?php if ($userRole === ROLE_OWNER): ?>
-            <a href="<?= BASE_URL ?>/modules/users/index.php" class="btn btn-outline-secondary btn-sm shadow-sm">
-                <i class="fa-solid fa-shield-halved me-1"></i> Role Privileges
+        <?php else: ?>
+            <a href="<?= BASE_URL ?>/modules/jobs/index.php" class="btn btn-primary btn-sm shadow-sm">
+                <i class="fa-solid fa-hammer me-1"></i> Job Orders
             </a>
         <?php endif; ?>
     </div>
@@ -121,53 +121,38 @@ $roleScopeMap = [
     ROLE_OWNER => [
         'accent' => 'primary',
         'icon'   => 'fa-crown',
-        'label'  => 'Owner / Manager Workspace',
-        'desc'   => 'Full executive access across Front Office, Billing/POS, Workshop Jobs, Inventory, Reports, and RBAC User Management.',
-        'chips'  => ['Orders & BOM', 'PayMongo & OR#', 'Job Schedule', 'Inventory & Suppliers', 'All Reports', 'User & Role Control'],
+        'label'  => 'Owner / Manager',
+        'desc'   => 'Full access to Orders, Payments, Workshop, Inventory, Reports, and Users.',
     ],
     ROLE_SECRETARY => [
         'accent' => 'info',
         'icon'   => 'fa-clipboard-user',
-        'label'  => 'Secretary Workspace',
-        'desc'   => 'Front Office & Operations scope: Customers, Inquiries, Quotations, Orders/BOM, Job Scheduling, Inventory, and Operational Reports.',
-        'chips'  => ['Customers & Inquiries', 'Quotations & Orders', 'Job Schedule', 'Stock-In & Suppliers', 'Operational Reports'],
+        'label'  => 'Secretary',
+        'desc'   => 'Manages Customers, Quotations, Orders, Job Schedules, and Inventory.',
     ],
     ROLE_CASHIER => [
         'accent' => 'success',
         'icon'   => 'fa-cash-register',
-        'label'  => 'Cashier Workspace',
-        'desc'   => 'Billing & Collections scope: Order Balances, Walk-In Cash & BIR OR#, PayMongo QR Ph Split-Billing, and Financial Reports.',
-        'chips'  => ['Order Balances', 'Payments & BIR OR#', 'Split-Billing POS', 'Sales & Receivables Reports'],
+        'label'  => 'Cashier',
+        'desc'   => 'Handles Order Balances, Walk-In Cash/OR#, PayMongo POS, and Financial Reports.',
     ],
     ROLE_FABRICATOR => [
         'accent' => 'warning',
         'icon'   => 'fa-hammer',
-        'label'  => 'Fabricator Workspace',
-        'desc'   => 'Workshop scope: Assigned Job Orders, Installation Calendar, and Materials Stock Usage.',
-        'chips'  => ['Job Orders', 'Delivery Calendar', 'Materials Stock'],
+        'label'  => 'Fabricator',
+        'desc'   => 'Updates Assigned Job Orders, Delivery Schedule, and Material Usage.',
     ],
 ];
 $activeRoleScope = $roleScopeMap[$userRole] ?? $roleScopeMap[ROLE_FABRICATOR];
 ?>
 <div class="card shadow-sm mb-4 border-start border-4 border-<?= $activeRoleScope['accent'] ?>">
-    <div class="card-body py-3 d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-2">
-        <div class="d-flex align-items-start align-items-sm-center gap-3">
-            <span class="p-2 rounded bg-<?= $activeRoleScope['accent'] ?> bg-opacity-10 text-<?= $activeRoleScope['accent'] ?>">
-                <i class="fa-solid <?= $activeRoleScope['icon'] ?> fa-lg"></i>
-            </span>
-            <div>
-                <div class="fw-bold text-dark small text-uppercase" style="letter-spacing: 0.03em;">
-                    <?= e($activeRoleScope['label']) ?>
-                </div>
-                <div class="small text-muted"><?= e($activeRoleScope['desc']) ?></div>
-            </div>
-        </div>
-        <div class="d-flex flex-wrap gap-1">
-            <?php foreach ($activeRoleScope['chips'] as $chip): ?>
-                <span class="badge bg-<?= $activeRoleScope['accent'] ?> bg-opacity-10 text-<?= $activeRoleScope['accent'] ?> border border-<?= $activeRoleScope['accent'] ?> border-opacity-25">
-                    <i class="fa-solid fa-check me-1"></i><?= e($chip) ?>
-                </span>
-            <?php endforeach; ?>
+    <div class="card-body py-2 px-3 d-flex align-items-center gap-3">
+        <span class="p-2 rounded bg-<?= $activeRoleScope['accent'] ?> bg-opacity-10 text-<?= $activeRoleScope['accent'] ?>">
+            <i class="fa-solid <?= $activeRoleScope['icon'] ?>"></i>
+        </span>
+        <div class="small">
+            <span class="fw-bold text-dark"><?= e($activeRoleScope['label']) ?>:</span>
+            <span class="text-muted ms-1"><?= e($activeRoleScope['desc']) ?></span>
         </div>
     </div>
 </div>

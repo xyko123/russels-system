@@ -75,11 +75,11 @@ include __DIR__ . '/../../includes/header.php';
         <small class="text-muted">Accept 50% QR Ph / GCash / Maya / Card online down payments + walk-in Cash / OR# balances</small>
     </div>
     <div class="d-flex gap-2">
-        <button type="button" class="btn btn-primary btn-sm shadow-sm" data-bs-toggle="modal" data-bs-target="#paymongoModal">
-            <i class="fa-solid fa-link me-1"></i> Generate Online Payment / QR Ph Link
+        <button type="button" class="btn btn-primary btn-sm shadow-sm text-nowrap" data-bs-toggle="modal" data-bs-target="#paymongoModal">
+            <i class="fa-solid fa-qrcode me-1"></i> Online Payment / QR Ph
         </button>
-        <a href="<?= BASE_URL ?>/modules/payments/index.php" class="btn btn-outline-secondary btn-sm">
-            <i class="fa-solid fa-arrow-left me-1"></i> Back to Collections
+        <a href="<?= BASE_URL ?>/modules/payments/index.php" class="btn btn-outline-secondary btn-sm text-nowrap">
+            <i class="fa-solid fa-arrow-left me-1"></i> Back
         </a>
     </div>
 </div>

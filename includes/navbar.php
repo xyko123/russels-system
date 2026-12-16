@@ -37,8 +37,8 @@ $user = currentUser();
     </div>
 
     <div class="d-flex align-items-center gap-3">
-        <!-- Low Stock Warning Icon if >= 1 -->
-        <?php if ($lowStockCount > 0): ?>
+        <!-- Low Stock Warning Icon if >= 1 (Hidden for Cashier) -->
+        <?php if ($lowStockCount > 0 && $roleIdNav !== ROLE_CASHIER): ?>
             <a href="<?= BASE_URL ?>/modules/inventory/index.php?filter=low" class="btn btn-sm btn-outline-danger position-relative" title="Low Stock Materials Alert">
                 <i class="fa-solid fa-triangle-exclamation"></i>
                 <span class="d-none d-sm-inline ms-1">Low Stock</span>

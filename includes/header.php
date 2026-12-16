@@ -27,7 +27,7 @@ $pageTitle = $pageTitle ?? APP_NAME;
     <link href="<?= BASE_URL ?>/assets/vendor/css/responsive.bootstrap5.min.css" rel="stylesheet">
     
     <!-- Custom Application CSS -->
-    <link href="<?= BASE_URL ?>/assets/css/style.css" rel="stylesheet">
+    <link href="<?= BASE_URL ?>/assets/css/style.css?v=20261216b" rel="stylesheet">
 
     <!-- Immediate Theme Application (Prevents White Flash) -->
     <script>

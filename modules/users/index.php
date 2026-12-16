@@ -45,18 +45,98 @@ $stmt = $pdo->query("
 ");
 $users = $stmt->fetchAll();
 
+// Count active users per role for the Role Overview cards
+$roleCounts = [ROLE_OWNER => 0, ROLE_SECRETARY => 0, ROLE_CASHIER => 0, ROLE_FABRICATOR => 0];
+foreach ($users as $usr) {
+    $rid = (int)$usr['role_id'];
+    if (isset($roleCounts[$rid])) {
+        $roleCounts[$rid]++;
+    }
+}
+
+$roleCards = [
+    [
+        'id' => ROLE_OWNER,
+        'name' => 'Owner / Manager',
+        'icon' => 'fa-crown',
+        'accent' => 'primary',
+        'subtitle' => 'Full Administrative & Executive Control',
+        'functions' => [
+            'All Front Office, Billing, Workshop & Inventory',
+            'Financial, Receivables & Operational Reports',
+            'User Provisioning, Audit Logs & Data Reset',
+        ],
+    ],
+    [
+        'id' => ROLE_SECRETARY,
+        'name' => 'Secretary',
+        'icon' => 'fa-clipboard-user',
+        'accent' => 'info',
+        'subtitle' => 'Front Office, Orders & Inventory Operations',
+        'functions' => [
+            'Customers, Inquiries, Quotations & Orders/BOM',
+            'Job Scheduling, Materials, Stock-In & Suppliers',
+            'Operational Reports (No Cash / Payment Entry)',
+        ],
+    ],
+    [
+        'id' => ROLE_CASHIER,
+        'name' => 'Cashier',
+        'icon' => 'fa-cash-register',
+        'accent' => 'success',
+        'subtitle' => 'Billing, Collections & Official Receipts',
+        'functions' => [
+            'Payment Collections, Walk-In Cash & BIR OR#',
+            'PayMongo QR Ph / GCash Split-Billing POS',
+            'Order Balances & Financial / Receivables Reports',
+        ],
+    ],
+    [
+        'id' => ROLE_FABRICATOR,
+        'name' => 'Fabricator / Staff',
+        'icon' => 'fa-hammer',
+        'accent' => 'warning',
+        'subtitle' => 'Workshop Production & Material Usage',
+        'functions' => [
+            'Assigned Job Orders & Production Status Updates',
+            'Installation / Delivery Schedule Calendar',
+            'Materials Stock Lookup & Stock-Out Logging',
+        ],
+    ],
+];
+
+$permissionMatrix = [
+    ['module' => 'Dashboard & Live KPIs',        'icon' => 'fa-gauge-high',          'owner' => 'full', 'secretary' => 'full', 'cashier' => 'full', 'fabricator' => 'view'],
+    ['module' => 'Customers & Inquiries',        'icon' => 'fa-address-book',        'owner' => 'full', 'secretary' => 'full', 'cashier' => 'none', 'fabricator' => 'none'],
+    ['module' => 'Quotations & Order Creation',  'icon' => 'fa-file-invoice-dollar', 'owner' => 'full', 'secretary' => 'full', 'cashier' => 'view', 'fabricator' => 'none'],
+    ['module' => 'Payments, Split-Billing & OR#','icon' => 'fa-cash-register',       'owner' => 'full', 'secretary' => 'none', 'cashier' => 'full', 'fabricator' => 'none'],
+    ['module' => 'Job Orders & Calendar',        'icon' => 'fa-hammer',              'owner' => 'full', 'secretary' => 'full', 'cashier' => 'none', 'fabricator' => 'full'],
+    ['module' => 'Materials, Stock-In & Suppliers','icon' => 'fa-boxes-stacked',     'owner' => 'full', 'secretary' => 'full', 'cashier' => 'none', 'fabricator' => 'view'],
+    ['module' => 'Sales & Receivables Reports',  'icon' => 'fa-chart-line',          'owner' => 'full', 'secretary' => 'none', 'cashier' => 'full', 'fabricator' => 'none'],
+    ['module' => 'Inventory & Job Reports',      'icon' => 'fa-clipboard-list',      'owner' => 'full', 'secretary' => 'full', 'cashier' => 'none', 'fabricator' => 'none'],
+    ['module' => 'User Management & Audit Logs', 'icon' => 'fa-users-gear',          'owner' => 'full', 'secretary' => 'none', 'cashier' => 'none', 'fabricator' => 'none'],
+];
+
+function renderPermPill(string $level): string {
+    return match ($level) {
+        'full' => '<span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-2 py-1"><i class="fa-solid fa-check me-1"></i>Full Access</span>',
+        'view' => '<span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 px-2 py-1"><i class="fa-solid fa-eye me-1"></i>View Only</span>',
+        default => '<span class="badge bg-secondary bg-opacity-10 text-muted border border-secondary border-opacity-25 px-2 py-1"><i class="fa-solid fa-lock me-1"></i>Restricted</span>',
+    };
+}
+
 include __DIR__ . '/../../includes/header.php';
 ?>
 
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
     <div>
         <h4 class="fw-bold mb-0 text-dark">
-            <i class="fa-solid fa-users-gear text-primary me-2"></i> User Accounts & Access Control
+            <i class="fa-solid fa-users-gear text-primary me-2"></i> Role Privileges &amp; User Access Control
         </h4>
-        <small class="text-muted">Manage staff logins, permission roles, and account security</small>
+        <small class="text-muted">Separated RBAC permissions for Owner, Secretary, Cashier, and Fabricator accounts</small>
     </div>
     
-    <div class="d-flex gap-2">
+    <div class="d-flex flex-wrap gap-2">
         <a href="<?= BASE_URL ?>/modules/users/create.php" class="btn btn-primary btn-sm shadow-sm">
             <i class="fa-solid fa-user-plus me-1"></i> Provision New User
         </a>
@@ -69,7 +149,83 @@ include __DIR__ . '/../../includes/header.php';
     </div>
 </div>
 
+<!-- Role Overview Cards -->
+<div class="row g-3 mb-4">
+    <?php foreach ($roleCards as $rc): ?>
+        <div class="col-12 col-md-6 col-xl-3">
+            <div class="card stat-card h-100 shadow-sm border-top border-4 border-<?= $rc['accent'] ?>">
+                <div class="card-body d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="p-2 rounded bg-<?= $rc['accent'] ?> bg-opacity-10 text-<?= $rc['accent'] ?>">
+                                <i class="fa-solid <?= $rc['icon'] ?> fa-lg"></i>
+                            </span>
+                            <div>
+                                <h6 class="fw-bold mb-0 text-dark"><?= e($rc['name']) ?></h6>
+                                <small class="text-muted" style="font-size: 0.72rem;"><?= e($rc['subtitle']) ?></small>
+                            </div>
+                        </div>
+                        <span class="badge bg-<?= $rc['accent'] ?> <?= $rc['accent'] === 'warning' || $rc['accent'] === 'info' ? 'text-dark' : '' ?> rounded-pill">
+                            <?= (int)($roleCounts[$rc['id']] ?? 0) ?>
+                        </span>
+                    </div>
+                    <ul class="list-unstyled small mb-0 mt-2 flex-grow-1">
+                        <?php foreach ($rc['functions'] as $fn): ?>
+                            <li class="mb-1 text-muted d-flex align-items-start gap-2">
+                                <i class="fa-solid fa-circle-check text-<?= $rc['accent'] ?> mt-1" style="font-size: 0.7rem;"></i>
+                                <span><?= e($fn) ?></span>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    <?php endforeach; ?>
+</div>
+
+<!-- Role Privileges & Functions Matrix -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="fa-solid fa-shield-halved text-primary me-2"></i> Role Privileges &amp; Functions Matrix (RBAC)</span>
+        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25">Server-Side Enforced</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="min-width: 220px;">System Module / Function</th>
+                        <th class="text-center">Owner / Manager</th>
+                        <th class="text-center">Secretary</th>
+                        <th class="text-center">Cashier</th>
+                        <th class="text-center">Fabricator</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($permissionMatrix as $row): ?>
+                        <tr>
+                            <td class="fw-semibold text-dark">
+                                <i class="fa-solid <?= $row['icon'] ?> text-primary me-2" style="width: 18px; text-align: center;"></i>
+                                <?= e($row['module']) ?>
+                            </td>
+                            <td class="text-center"><?= renderPermPill($row['owner']) ?></td>
+                            <td class="text-center"><?= renderPermPill($row['secretary']) ?></td>
+                            <td class="text-center"><?= renderPermPill($row['cashier']) ?></td>
+                            <td class="text-center"><?= renderPermPill($row['fabricator']) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Staff Accounts Directory -->
 <div class="card shadow-sm">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="fa-solid fa-id-badge text-primary me-2"></i> Staff Accounts Directory</span>
+        <small class="text-muted"><?= count($users) ?> total accounts</small>
+    </div>
     <div class="card-body">
         <div class="table-responsive">
             <table class="table table-hover datatable align-middle">
@@ -97,8 +253,9 @@ include __DIR__ . '/../../includes/header.php';
                             <td>
                                 <?php
                                 $roleBadge = match((int)$u['role_id']) {
-                                    ROLE_OWNER => 'bg-danger',
-                                    ROLE_SALES => 'bg-primary',
+                                    ROLE_OWNER => 'bg-primary',
+                                    ROLE_SECRETARY => 'bg-info text-dark',
+                                    ROLE_CASHIER => 'bg-success',
                                     ROLE_FABRICATOR => 'bg-warning text-dark',
                                     default => 'bg-secondary'
                                 };

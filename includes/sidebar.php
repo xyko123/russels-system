@@ -147,7 +147,7 @@ function isActive(string $segment, string $uri): string {
             <ul class="nav flex-column mb-1">
                 <li class="nav-item">
                     <a class="nav-link <?= isActive('/users/', $currentUri) ?>" href="<?= BASE_URL ?>/modules/users/index.php">
-                        <i class="fa-solid fa-users-gear"></i> User Management
+                        <i class="fa-solid fa-shield-halved"></i> Users &amp; Role Privileges
                     </a>
                 </li>
             </ul>

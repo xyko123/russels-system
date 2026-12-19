@@ -38,10 +38,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 SELECT u.*, r.role_name 
                 FROM users u
                 JOIN roles r ON u.role_id = r.id
-                WHERE u.username = ? OR u.email = ?
+                WHERE u.username = ?
                 LIMIT 1
             ");
-            $stmt->execute([$usernameVal, $usernameVal]);
+            $stmt->execute([$usernameVal]);
             $user = $stmt->fetch();
 
             // Check user existence
@@ -49,11 +49,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($user['status'] !== 'Active') {
                     $error = "Your account has been deactivated. Please contact the Owner/Manager.";
                 } else {
-                    // Verify password (password_verify OR known default seed password fallback)
+                    // Strictly verify hashed password in production mode
                     $isValidPassword = password_verify($password, $user['password']);
 
-                    // Seed fallback check (for fresh installations)
-                    if (!$isValidPassword) {
+                    // Seed password fallback ONLY allowed in Demo Mode (APP_ENV=demo)
+                    if (!$isValidPassword && ALLOW_DEMO_LOGIN_FALLBACK) {
                         if (($user['username'] === 'admin' && $password === 'admin123') ||
                             ($user['username'] === 'sales' && $password === 'sales123') ||
                             ($user['username'] === 'secretary' && $password === 'secretary123') ||
@@ -67,8 +67,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         // Reset failed login counter
                         unset($_SESSION['login_fail_count'], $_SESSION['login_lock_until']);
 
-                        // Auto-rehash password to update hash with local system settings if needed
-                        if (password_needs_rehash($user['password'], PASSWORD_DEFAULT) || !password_verify($password, $user['password'])) {
+                        // Auto-rehash password to keep hash algorithm current
+                        if (password_needs_rehash($user['password'], PASSWORD_DEFAULT) || (ALLOW_DEMO_LOGIN_FALLBACK && !password_verify($password, $user['password']))) {
                             $newHash = password_hash($password, PASSWORD_DEFAULT);
                             $rehashStmt = $pdo->prepare("UPDATE users SET password = ? WHERE id = ?");
                             $rehashStmt->execute([$newHash, $user['id']]);
@@ -77,19 +77,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         // Step 1 passed -> Initiate 2-Factor Authentication (6-digit OTP)
                         session_regenerate_id(true);
                         $otp = (string)random_int(100000, 999999);
-                        $_SESSION['pending_2fa'] = [
-                            'user_id'    => (int)$user['id'],
-                            'role_id'    => (int)$user['role_id'],
-                            'role_name'  => $user['role_name'],
-                            'username'   => $user['username'],
-                            'fullname'   => $user['fullname'],
-                            'otp_hash'   => password_hash($otp, PASSWORD_DEFAULT),
-                            'demo_otp'   => $otp, // Displayed on 2FA screen for local/offline defense demo (replace with SMS/Email gateway in live shop)
-                            'expires_at' => time() + 300,
-                            'attempts'   => 0,
-                        ];
+                        $otpSent = false;
+                        if (IS_PRODUCTION && !empty($user['email'])) {
+                            $subject = APP_SHORT_NAME . " - Your 2FA Login Code";
+                            $body = "Your 6-digit verification code is: {$otp}\n\nThis code expires in 5 minutes. If you did not try to sign in, contact the Owner immediately.";
+                            $headers = "From: " . OTP_FROM_EMAIL . "\r\nContent-Type: text/plain; charset=UTF-8";
+                            $otpSent = @mail($user['email'], $subject, $body, $headers);
+                        }
 
-                        logActivity($user['id'], 'USER_LOGIN_2FA_ISSUED', 'Password verified; 6-digit 2FA OTP issued');
+                        $_SESSION['pending_2fa'] = [
+                            'user_id'       => (int)$user['id'],
+                            'role_id'       => (int)$user['role_id'],
+                            'role_name'     => $user['role_name'],
+                            'username'      => $user['username'],
+                            'fullname'      => $user['fullname'],
+                            'email'         => $user['email'] ?? '',
+                            'otp_hash'      => password_hash($otp, PASSWORD_DEFAULT),
+                            'otp_sent'      => $otpSent,
+                            'expires_at'    => time() + 300,
+                            'last_sent_at'  => time(),
+                            'attempts'      => 0,
+                        ];
+                        if (SHOW_DEMO_OTP) {
+                            $_SESSION['pending_2fa']['demo_otp'] = $otp;
+                        }
+
+                        logActivity($user['id'], 'USER_LOGIN_2FA_ISSUED', 'Password verified; 6-digit 2FA OTP issued (' . APP_ENV . ' mode)');
                         session_write_close();
                         header("Location: " . BASE_URL . "/modules/auth/verify_2fa.php");
                         exit;

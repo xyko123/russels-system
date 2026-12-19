@@ -29,13 +29,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     validateCsrfOrDie();
 
     if (isset($_POST['resend_otp'])) {
-        $newOtp = (string)random_int(100000, 999999);
-        $_SESSION['pending_2fa']['otp_hash']   = password_hash($newOtp, PASSWORD_DEFAULT);
-        $_SESSION['pending_2fa']['demo_otp']   = $newOtp;
-        $_SESSION['pending_2fa']['expires_at'] = time() + 300;
-        $_SESSION['pending_2fa']['attempts']   = 0;
-        $pending = $_SESSION['pending_2fa'];
-        $info = 'A new 6-digit verification code has been generated.';
+        $lastSent = (int)($pending['last_sent_at'] ?? 0);
+        if (IS_PRODUCTION && (time() - $lastSent) < 30) {
+            $wait = 30 - (time() - $lastSent);
+            $error = "Please wait {$wait} seconds before requesting a new code.";
+        } else {
+            $newOtp = (string)random_int(100000, 999999);
+            $otpSent = false;
+            if (IS_PRODUCTION && !empty($pending['email'])) {
+                $subject = APP_SHORT_NAME . " - Your 2FA Login Code";
+                $body = "Your new 6-digit verification code is: {$newOtp}\n\nThis code expires in 5 minutes.";
+                $headers = "From: " . OTP_FROM_EMAIL . "\r\nContent-Type: text/plain; charset=UTF-8";
+                $otpSent = @mail($pending['email'], $subject, $body, $headers);
+            }
+            $_SESSION['pending_2fa']['otp_hash']     = password_hash($newOtp, PASSWORD_DEFAULT);
+            $_SESSION['pending_2fa']['otp_sent']     = $otpSent;
+            $_SESSION['pending_2fa']['expires_at']   = time() + 300;
+            $_SESSION['pending_2fa']['last_sent_at'] = time();
+            $_SESSION['pending_2fa']['attempts']     = 0;
+            if (SHOW_DEMO_OTP) {
+                $_SESSION['pending_2fa']['demo_otp'] = $newOtp;
+            } else {
+                unset($_SESSION['pending_2fa']['demo_otp']);
+            }
+            $pending = $_SESSION['pending_2fa'];
+            $info = SHOW_DEMO_OTP
+                ? 'A new 6-digit verification code has been generated.'
+                : ($otpSent
+                    ? 'A new 6-digit verification code has been sent to your registered email.'
+                    : 'A new code was generated, but email delivery is not configured yet. Please check your SMTP/SMS gateway.');
+        }
     } else {
         $code = preg_replace('/\D/', '', (string)($_POST['otp_code'] ?? ''));
 
@@ -163,10 +186,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             Enter the 6-digit One-Time Passcode (OTP) valid for 5 minutes.
         </div>
 
-        <div class="otp-banner">
-            <small>Verification Code (Workshop 2FA)</small>
-            <div class="otp-code-display"><?= e($pending['demo_otp']) ?></div>
-        </div>
+        <?php if (SHOW_DEMO_OTP && !empty($pending['demo_otp'])): ?>
+            <div class="otp-banner">
+                <small>Verification Code (Demo Mode 2FA)</small>
+                <div class="otp-code-display"><?= e($pending['demo_otp']) ?></div>
+            </div>
+        <?php else: ?>
+            <div class="otp-banner" style="border-style:solid;">
+                <small>Production 2FA Enabled</small>
+                <div style="font-size:0.84rem; color:#e2e8f0; margin-top:4px;">
+                    <?php if (!empty($pending['otp_sent'])): ?>
+                        We sent a 6-digit code to <strong><?= e($pending['email']) ?></strong>.
+                    <?php else: ?>
+                        Email/SMS OTP delivery is not configured on this server yet. Contact the Owner or configure SMTP/SMS in <code>.env</code>.
+                    <?php endif; ?>
+                </div>
+            </div>
+        <?php endif; ?>
 
         <?php if (!empty($error)): ?>
             <div class="alert-err"><i class="fa-solid fa-circle-exclamation"></i> <?= e($error) ?></div>

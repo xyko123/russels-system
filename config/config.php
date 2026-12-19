@@ -42,6 +42,33 @@ defined('DB_NAME') || define('DB_NAME', getenv('DB_NAME') ?: ($_envVars['DB_NAME
 defined('DB_PORT') || define('DB_PORT', (int)(getenv('DB_PORT') ?: ($_envVars['DB_PORT'] ?? 3306)));
 defined('DB_CHARSET') || define('DB_CHARSET', 'utf8mb4');
 
+// Runtime Environment Mode: 'demo' (capstone/defense) or 'production' (live store)
+$_appEnvRaw = strtolower(trim((string)(getenv('APP_ENV') ?: ($_envVars['APP_ENV'] ?? 'demo'))));
+defined('APP_ENV') || define('APP_ENV', $_appEnvRaw === 'production' ? 'production' : 'demo');
+defined('IS_PRODUCTION') || define('IS_PRODUCTION', APP_ENV === 'production');
+defined('IS_DEMO') || define('IS_DEMO', !IS_PRODUCTION);
+
+// Auth Hardening Flags (Always strictly disabled in production mode)
+$_allowFallbackRaw = getenv('ALLOW_DEMO_LOGIN_FALLBACK');
+if ($_allowFallbackRaw === false) {
+    $_allowFallbackRaw = $_envVars['ALLOW_DEMO_LOGIN_FALLBACK'] ?? (IS_PRODUCTION ? 'false' : 'true');
+}
+defined('ALLOW_DEMO_LOGIN_FALLBACK') || define(
+    'ALLOW_DEMO_LOGIN_FALLBACK',
+    !IS_PRODUCTION && filter_var($_allowFallbackRaw, FILTER_VALIDATE_BOOLEAN)
+);
+
+$_showDemoOtpRaw = getenv('SHOW_DEMO_OTP');
+if ($_showDemoOtpRaw === false) {
+    $_showDemoOtpRaw = $_envVars['SHOW_DEMO_OTP'] ?? (IS_PRODUCTION ? 'false' : 'true');
+}
+defined('SHOW_DEMO_OTP') || define(
+    'SHOW_DEMO_OTP',
+    !IS_PRODUCTION && filter_var($_showDemoOtpRaw, FILTER_VALIDATE_BOOLEAN)
+);
+
+defined('OTP_FROM_EMAIL') || define('OTP_FROM_EMAIL', getenv('OTP_FROM_EMAIL') ?: ($_envVars['OTP_FROM_EMAIL'] ?? 'no-reply@russelsfabrication.com'));
+
 // HTTPS Detection, Forced HTTPS in Production, and Security Headers (HSTS + Anti-Clickjacking)
 $isHttpsReq = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
     || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443)
